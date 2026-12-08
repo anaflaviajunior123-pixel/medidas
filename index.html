@@ -676,36 +676,38 @@ function lzAchaCar(g){
 }
 function lzLiga(){
   lzBtn("wait");
-  return LZ.dev.gatt.connect().then(function(g){return espera(500).then(function(){return lzAchaCar(g);});}).then(function(c){
+  lzLog("conectando...");
+  return LZ.dev.gatt.connect().then(function(g){lzLog("conectou, procurando o canal da medida...");return espera(500).then(function(){return lzAchaCar(g);});}).then(function(c){
     LZ.ch=c;lzLog("ligado em "+c.uuid.slice(0,8));c.removeEventListener("characteristicvaluechanged",lzValor);c.addEventListener("characteristicvaluechanged",lzValor);return c.startNotifications();
   }).then(function(){return espera(500);}).then(function(){return lzEscreve([0xC0,0x55,0x02,0x01,0x00,0x1A]);}).then(function(){
-    var era=LZ.on;LZ.on=true;LZ.tent=0;lzBtn("on");if(!era)toast("📏 Trena conectada. Toque numa parede e aperte o botão vermelho da trena.");
-  });
+    var era=LZ.on;LZ.on=true;LZ.tent=0;lzBtn("on");lzLog("PRONTO: trena ligada ao app");if(md.style.display=="block"&&document.getElementById("lzst"))lzPainel();if(!era)toast("📏 Trena conectada. Toque numa parede e aperte o botão vermelho da trena.");
+  }).catch(function(e){lzLog("falhou: "+(e&&e.name)+" "+(e&&e.message));lzBtn("");if(document.getElementById("lzst"))lzPainel();throw e;});
 }
 function lzConecta(){
-  if(LZ.on||LZ.dev){lzPainel();return;}
-  if(!navigator.bluetooth){toast(/iPhone|iPad|iPod/.test(navigator.userAgent)?"No iPhone a trena não conecta no app: digite a medida.":"Abra o app pelo Chrome do Android para usar a trena.");return;}
-  navigator.bluetooth.requestDevice({filters:[{services:[LZ_SVCS[0]]},{services:[LZ_SVCS[1]]},{namePrefix:"GLM"},{namePrefix:"Bosch"}],optionalServices:LZ_SVCS}).then(function(d){
-    LZ.dev=d;LZ.manual=false;
+  if(!navigator.bluetooth){lzLog("este navegador não tem Bluetooth para sites ("+(navigator.userAgent.match(/(Chrome|SamsungBrowser|Firefox|Version)\/[\d.]+/)||["?"])[0]+")");lzPainel();toast(/iPhone|iPad|iPod/.test(navigator.userAgent)?"No iPhone a trena não conecta no app: digite a medida.":"Abra o app pelo Chrome do Android para usar a trena.");return;}
+  lzLog("procurando aparelhos...");lzPainel();
+  navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LZ_SVCS}).then(function(d){
+    LZ.dev=d;LZ.manual=false;lzLog("escolhida: "+(d.name||"sem nome"));lzPainel();
     d.addEventListener("gattserverdisconnected",function(){LZ.on=false;LZ.ch=null;lzBtn("");lzLog("desconectou");
       if(!LZ.manual&&LZ.tent<5){LZ.tent++;setTimeout(function(){lzLiga().catch(function(){lzBtn("");});},800);}
       else if(!LZ.manual)toast("Trena desconectada. Toque em 📏 para ligar de novo.");});
     return lzLiga();
-  }).catch(function(e){lzBtn("");if(e&&e.name=="NotFoundError")return;lzLog("erro: "+(e&&e.message));toast("Não conectou. Ligue o Bluetooth da trena (botão ✱) e tente de novo. Toque em 📏 para ver o motivo.");});
+  }).catch(function(e){lzBtn("");lzLog(e&&e.name=="NotFoundError"?"nenhum aparelho escolhido ("+e.message+")":"erro: "+(e&&e.name)+" "+(e&&e.message));lzPainel();});
 }
 /* painel da trena: estado, religar e o que chegou dela (para achar defeito) */
 function lzPainel(){
-  md.innerHTML='<div class="hd"><span>📏 Trena a laser</span><button class="x" data-lz="x">✕</button></div><div class="card"><p>'+(LZ.on?'<b class="ok">Conectada</b>':'<b class="bad">Desligada</b>')+(LZ.dev?" · "+esc(LZ.dev.name||"sem nome"):"")+'</p>'+
-    '<div class="row"><button class="btn" data-lz="liga">Ligar de novo</button><button class="btn sec" data-lz="outra">Escolher outra trena</button><button class="btn del" data-lz="desl">Desconectar</button></div></div>'+
+  md.innerHTML='<div class="hd"><span>📏 Trena a laser</span><button class="x" data-lz="x">✕</button></div><div class="card" id="lzst"><p>'+(LZ.on?'<b class="ok">✔ Conectada</b>':'<b class="bad">Não conectada</b>')+(LZ.dev?" · "+esc(LZ.dev.name||"sem nome"):"")+'</p>'+
+    (LZ.on?'<p class="mut">Feche esta tela, toque numa parede e aperte o botão vermelho da trena.</p>':'<p class="mut">1. Aperte o ✱ da trena.<br>2. Toque em <b>Procurar trena</b> e escolha a GLM na lista.</p>')+
+    '<div class="row"><button class="btn" data-lz="nova">🔍 Procurar trena</button>'+(LZ.dev?'<button class="btn sec" data-lz="liga">Ligar de novo</button><button class="btn del" data-lz="desl">Desconectar</button>':'')+'</div></div>'+
     '<details class="card" open><summary class="mut">O que a trena mandou (mostre esta tela se não funcionar)</summary><textarea readonly style="height:200px">'+esc((LZ.log.join("\n")||"nada ainda")+"\n\ncaracterísticas: "+LZ.info)+'</textarea></details>';
   md.style.display="block";
 }
 md.addEventListener("click",function(e){var b=e.target.closest("[data-lz]");if(!b)return;var a=b.dataset.lz;
   if(a=="x"){fechaModal();return;}
-  if(a=="liga"){LZ.manual=false;LZ.tent=0;fechaModal();if(LZ.dev)lzLiga().catch(function(er){lzBtn("");lzLog("erro: "+(er&&er.message));toast("Não conectou. Aperte o ✱ da trena e tente de novo.");});return;}
-  if(a=="desl"||a=="outra"){LZ.manual=true;try{if(LZ.dev&&LZ.dev.gatt.connected)LZ.dev.gatt.disconnect();}catch(_){}LZ.on=false;LZ.dev=null;lzBtn("");fechaModal();if(a=="outra")lzConecta();}
+  if(a=="liga"){LZ.manual=false;LZ.tent=0;if(LZ.dev)lzLiga().catch(function(){});return;}
+  if(a=="desl"||a=="nova"){LZ.manual=true;try{if(LZ.dev&&LZ.dev.gatt.connected)LZ.dev.gatt.disconnect();}catch(_){}LZ.on=false;LZ.dev=null;lzBtn("");if(a=="nova")lzConecta();else fechaModal();}
 });
-bLz.onclick=lzConecta;
+bLz.onclick=lzPainel;
 function lzValor(e){
   var v=e.target.value;if(!v)return;var h=hex(v);lzLog(h);
   if(v.byteLength<11||v.getUint8(0)!=0xC0||v.getUint8(1)!=0x55||v.getUint8(2)!=0x10)return;
