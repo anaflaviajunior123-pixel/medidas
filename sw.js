@@ -1,7 +1,7 @@
 // Levantamento de Medidas: guarda o app no celular para abrir sem internet.
 // Abre do que está guardado e, se tiver internet, busca a versão nova para a próxima vez.
 // Busca sempre do site (cache:'reload'/'no-cache'), nunca uma cópia velha do navegador.
-var CACHE = 'medidas-v16';
+var CACHE = 'medidas-v17';
 var ARQS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
