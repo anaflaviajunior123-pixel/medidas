@@ -740,6 +740,8 @@ document.getElementById("bExp").onclick=function(){
   h+='<details class="card"><summary class="mut">Ver o texto do levantamento (avançado)</summary><button class="btn sec sm" style="margin-top:8px" data-act="cp">Copiar texto</button><textarea id="ta" readonly>'+esc(t)+'</textarea></details>';
   h+='<button class="btn sec" data-act="clr">➕ Novo levantamento (o atual fica guardado)</button>';
   md.innerHTML=h;md.style.display="block";
+  /* arquivo pronto antes do toque: o celular só abre a lista de envio se for logo no toque */
+  PK={};montaPacote([S]).then(function(p){PK.um=p;},function(){});if(mc.length>1)montaPacote(mc).then(function(p){PK.todos=p;},function(){});
 };
 md.addEventListener("change",function(e){var t=e.target;if(!t.dataset.f)return;S[t.dataset.f]=t.hasAttribute("data-num")?mmIn(t.value):t.value;if(t.dataset.f=="peDireito")S.pdOk=true;after();});
 md.addEventListener("click",function(e){
@@ -755,8 +757,10 @@ md.addEventListener("click",function(e){
   else if(a=="cp"){var ta=document.getElementById("ta");ta.select();
     try{navigator.clipboard.writeText(ta.value).then(function(){st.textContent="Copiado ✔";},function(){st.textContent="Texto selecionado: use Copiar do teclado.";});}
     catch(er){try{document.execCommand("copy");st.textContent="Copiado ✔";}catch(e2){st.textContent="Texto selecionado: use Copiar do teclado.";}}}
-  else if(a=="dl")baixar(st,[S]);
-  else if(a=="dlall")baixar(st,mesmoCliente());
+  else if(a=="dl"){if(PK.um){PEND=PK.um;compartilha(st,PK.um);}else baixar(st,[S]);}
+  else if(a=="dlall"){if(PK.todos){PEND=PK.todos;compartilha(st,PK.todos);}else baixar(st,mesmoCliente());}
+  else if(a=="txt2")mandaTexto(st,PEND);
+  else if(a=="sv2")compartilha(st,PEND,true);
   else if(a=="dl2")compartilha(st,PEND);
   else if(a=="fot2")mandaFotos(st,PEND);
   else if(a=="pdf")fazPDF(st);
@@ -774,14 +778,22 @@ function montaPacote(lista){
   return Promise.all(ambs.map(function(a){return fotosDe(a.uid);})).then(function(fs){
     var files=[];
     ambs.forEach(function(a,i){var cont={};a.J.fotos=[];fs[i].forEach(function(f){var n=a.seq.indexOf(f.w)+1;if(n<1)return;cont[n]=(cont[n]||0)+1;
-      var nm=a.base+"-parede"+n+"-"+cont[n]+".jpg";a.J.fotos.push({parede:n,arquivo:nm});try{files.push(new File([f.blob],nm,{type:"image/jpeg"}));}catch(e){}});});
+      var nm=a.base+"-parede"+n+"-"+cont[n]+".jpg";a.J.fotos.push({parede:n,arquivo:nm});try{var fl=new File([f.blob],nm,{type:"image/jpeg"});fl.leg=(a.J.nome||"Ambiente")+(a.J.cliente?" ("+a.J.cliente+")":"")+" - Parede "+n+" - foto "+cont[n];files.push(fl);}catch(e){}});});
     var json=lista.length==1?ambs[0].J:{versao:2,unidade:"mm",cliente:keep.cliente,ambientes:ambs.map(function(a){return a.J;})};
     var nome=lista.length==1?ambs[0].base+".json":"levantamento-"+limpaNome(keep.cliente||"cliente")+"-todos.json";
     return{txt:JSON.stringify(json),nome:nome,fotos:files};});
 }
-var PEND=null;
-function baixar(st,lista){st.textContent="Preparando...";montaPacote(lista).then(function(p){PEND=p;compartilha(st,p);},function(){st.textContent="Não deu para preparar o arquivo.";});}
-function compartilha(st,p){
+var PEND=null,PK={};
+function baixar(st,lista){st.textContent="Preparando...";montaPacote(lista).then(function(p){PEND=p;st.innerHTML='<button class="btn" data-act="dl2">📤 Pronto: toque aqui para enviar</button>';},function(){st.textContent="Não deu para preparar o arquivo.";});}
+function planoB(st){st.innerHTML='<div class="msg">Este celular não abriu a lista de envio com o arquivo. Escolha:</div>'+
+  '<button class="btn" data-act="txt2" style="width:100%;margin-top:6px">💬 Enviar como mensagem (WhatsApp)</button>'+
+  '<button class="btn sec" data-act="sv2" style="width:100%;margin-top:6px">⬇️ Salvar o arquivo no celular</button>';}
+/* plano B: manda o levantamento como texto; no SketchUp: Extensões > Art MDF · Levantamento > Colar texto do levantamento */
+function mandaTexto(st,p){if(!p)return;var msg=p.txt;
+  try{if(navigator.share){navigator.share({text:msg}).then(function(){fimArquivo(st,p);},function(er){if(er&&er.name=="AbortError")st.textContent="Cancelado.";else copiaTexto(st,msg);});return;}}catch(e){}
+  copiaTexto(st,msg);}
+function copiaTexto(st,msg){try{navigator.clipboard.writeText(msg).then(function(){st.textContent="Texto copiado ✔. Abra o WhatsApp, cole na conversa e envie.";},function(){st.textContent="Não deu para copiar.";});}catch(e){st.textContent="Não deu para copiar.";}}
+function compartilha(st,p,soSalvar){
   var txt=p.txt,nome=p.nome;
   function salvar(){
     if(DL){DL.save({filename:nome,data:txt}).then(function(){st.textContent="Arquivo pronto ✔ ("+nome+"). Agora mande pelo WhatsApp: 📎 > Documento.";},function(er){var c=er&&er.code;
@@ -794,18 +806,50 @@ function compartilha(st,p){
   /* onde o aparelho deixa, abre direto a lista de apps (WhatsApp, OneDrive) com o arquivo e as fotos */
   var J=null,T=null;try{J=new File([txt],nome,{type:"application/json"});T=new File([txt],nome.replace(/\.json$/,".txt"),{type:"text/plain"});}catch(e){}
   /* arquivo sozinho: misturado com fotos o WhatsApp some da lista; as fotos vão num segundo toque */
-  var tent=[];if(J)tent.push([J],[T]);
+  if(soSalvar){salvar();return;}
+  var tent=[];if(T)tent.push([T],[J]);
   for(var k=0;k<tent.length;k++){try{if(navigator.canShare&&navigator.canShare({files:tent[k]})){var fz=tent[k].length-1;
     navigator.share({files:tent[k],title:nome}).then(function(){fimArquivo(st,p);},function(er){
-      if(er&&er.name=="AbortError")st.textContent="Cancelado.";else if(er&&er.name=="NotAllowedError")st.innerHTML='<button class="btn" data-act="dl2">📤 Toque aqui para enviar</button>';else salvar();});return;}}catch(e){}}
-  salvar();
+      if(er&&er.name=="AbortError")st.textContent="Cancelado.";else planoB(st);});return;}}catch(e){}}
+  planoB(st);
 }
-function fimArquivo(st,p){var n=p.fotos.length;
-  st.innerHTML=n?'Arquivo enviado ✔<br><button class="btn" data-act="fot2" style="margin-top:8px">📷 Agora enviar as '+n+(n>1?' fotos':' foto')+'</button>':"Enviado ✔";}
-function mandaFotos(st,p){if(!p||!p.fotos.length)return;var fs=p.fotos,n=fs.length;
-  try{if(navigator.canShare&&navigator.canShare({files:fs})){navigator.share({files:fs,title:"Fotos "+p.nome.replace(/\.json$/,"")}).then(function(){st.textContent="Arquivo e "+n+(n>1?" fotos enviados ✔":" foto enviada ✔");},
-    function(er){if(er&&er.name=="AbortError")return;baixaFotos(st,fs);});return;}}catch(e){}
-  baixaFotos(st,fs);}
+/* fotos: o Chrome do celular manda no máximo 10 arquivos por vez; então todas as fotos vão num PDF
+   (uma por página, com ambiente e parede escritos), um toque só. Passou de ~40 MB, divide em partes. */
+function fimArquivo(st,p){if(!p.fotos.length){st.innerHTML="Enviado ✔";return;}
+  st.innerHTML="Arquivo enviado ✔<br>Juntando as "+p.fotos.length+" fotos num PDF...";
+  pdfsFotos(p).then(function(ps){p.pdfs=ps;p.ix=0;botaoFotos(st,p,"Arquivo enviado ✔");},function(){p.pdfs=null;st.innerHTML="Arquivo enviado ✔<br>Não deu para juntar as fotos.";});}
+function botaoFotos(st,p,pre){var ps=p.pdfs||[],i=p.ix||0,k=ps.length;if(i>=k){st.innerHTML=pre||"Enviado ✔";return;}
+  var lbl=k==1?"📷 Agora enviar as "+p.fotos.length+" fotos (1 PDF)":"📷 Enviar fotos – parte "+(i+1)+" de "+k+" ("+ps[i].nf+" fotos)";
+  st.innerHTML=pre+'<br><button class="btn" data-act="fot2" style="margin-top:8px;width:100%">'+lbl+'</button>';}
+function mandaFotos(st,p){if(!p||!p.pdfs||!p.pdfs.length)return;var i=p.ix||0,ps=p.pdfs,f=ps[i].file;
+  function prox(msg){p.ix=i+1;botaoFotos(st,p,p.ix>=ps.length?"Arquivo e "+p.fotos.length+" fotos enviados ✔":msg);}
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:f.name}).then(function(){prox("Parte "+(i+1)+" enviada ✔");},
+    function(er){if(er&&er.name=="AbortError"){botaoFotos(st,p,"Cancelado.");return;}baixaFotos(st,[f]);prox(st.textContent);});return;}}catch(e){}
+  baixaFotos(st,[f]);prox(st.textContent);}
+/* PDF feito à mão: cada foto JPEG entra direto (DCTDecode), sem recomprimir */
+function jpegWH(u){var i=2;while(i+9<u.length){if(u[i]!=0xFF){i++;continue;}var m=u[i+1];if(m==0xD8||m==0x01||(m>=0xD0&&m<=0xD7)){i+=2;continue;}
+  if(m>=0xC0&&m<=0xCF&&m!=0xC4&&m!=0xC8&&m!=0xCC)return{h:(u[i+5]<<8)|u[i+6],w:(u[i+7]<<8)|u[i+8]};i+=2+((u[i+2]<<8)|u[i+3]);}return null;}
+function pdfTxt(s){try{s=s.normalize("NFD").replace(/[̀-ͯ]/g,"");}catch(e){}return s.replace(/[^\x20-\x7E]/g,"").replace(/([\\()])/g,"\\$1");}
+function pdfsFotos(p){
+  return Promise.all(p.fotos.map(function(f){return new Response(f).arrayBuffer();})).then(function(bufs){
+    var grupos=[[]],tam=0,MAX=40*1024*1024;
+    bufs.forEach(function(b,i){if(tam+b.byteLength>MAX&&grupos[grupos.length-1].length){grupos.push([]);tam=0;}tam+=b.byteLength;grupos[grupos.length-1].push(i);});
+    var base="fotos-"+p.nome.replace(/\.json$/,"").replace(/^levantamento-/,"");
+    return grupos.map(function(g,gi){var nm=base+(grupos.length>1?"-parte"+(gi+1):"")+".pdf";
+      return{nf:g.length,file:new File(montaPdf(g.map(function(i){return{u:new Uint8Array(bufs[i]),leg:p.fotos[i].leg||p.fotos[i].name};})),nm,{type:"application/pdf"})};});});}
+function montaPdf(fs){var enc=new TextEncoder(),parts=[],off=0,xr=[],kids=[];
+  function put(x){var b=typeof x=="string"?enc.encode(x):x;parts.push(b);off+=b.length;}
+  function ob(n,s){xr[n]=off;put(n+" 0 obj\n"+s+"\nendobj\n");}
+  put("%PDF-1.4\n");ob(1,"<< /Type /Catalog /Pages 2 0 R >>");ob(3,"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  fs.forEach(function(f,i){var d=jpegWH(f.u)||{w:1200,h:1600},PW=d.w>d.h?842:595,PH=d.w>d.h?595:842,s=Math.min((PW-40)/d.w,(PH-70)/d.h),dw=d.w*s,dh=d.h*s,x=(PW-dw)/2,y=20;
+    var np=4+i*3,nc=np+1,ni=np+2;kids.push(np+" 0 R");
+    ob(np,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+PW+" "+PH+"] /Resources << /Font << /F1 3 0 R >> /XObject << /Im0 "+ni+" 0 R >> >> /Contents "+nc+" 0 R >>");
+    var c="BT /F1 14 Tf 20 "+(PH-32)+" Td ("+pdfTxt(f.leg)+") Tj ET\nq "+dw.toFixed(2)+" 0 0 "+dh.toFixed(2)+" "+x.toFixed(2)+" "+y+" cm /Im0 Do Q";
+    ob(nc,"<< /Length "+c.length+" >>\nstream\n"+c+"\nendstream");
+    xr[ni]=off;put(ni+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+d.w+" /Height "+d.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+f.u.length+" >>\nstream\n");put(f.u);put("\nendstream\nendobj\n");});
+  ob(2,"<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+fs.length+" >>");
+  var n=4+fs.length*3,xo=off,t="xref\n0 "+n+"\n0000000000 65535 f \n";for(var k=1;k<n;k++)t+=("000000000"+xr[k]).slice(-10)+" 00000 n \n";
+  put(t+"trailer\n<< /Size "+n+" /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF\n");return parts;}
 function baixaFotos(st,fs){fs.forEach(function(bl,i){setTimeout(function(){var l=document.createElement("a");l.href=URL.createObjectURL(bl);l.download=bl.name;document.body.appendChild(l);l.click();l.remove();},i*400);});
   st.textContent="Fotos salvas em Downloads. Mande pelo WhatsApp: 📎 > Galeria.";}
 /* paredes numeradas em ordem; TODAS as medidas em milímetro (unidade:"mm"), y para cima */
