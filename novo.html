@@ -736,7 +736,7 @@ document.getElementById("bExp").onclick=function(){
   h+='<button class="btn" style="width:100%;font-size:17px;padding:15px;margin-top:8px" data-act="dl">📤 Enviar este ambiente</button>';
   if(mc.length>1)h+='<button class="btn sec" style="width:100%;margin-top:8px" data-act="dlall">📤 Enviar os '+mc.length+' ambientes de '+esc(S.cliente)+'</button>';
   h+='<button class="btn sec" style="width:100%;margin-top:8px" data-act="pdf">📄 PDF do levantamento</button><div class="msg" id="st"></div></div>';
-  h+='<div class="card mut"><b>Como mandar para o computador</b><br>1. Toque em <b>Enviar</b>. As fotos das paredes vão junto.<br>2. Na lista de aplicativos escolha <b>OneDrive</b> e a pasta <b>Levantamentos</b> (vai direto para o computador), ou <b>WhatsApp</b> e mande para o escritório.<br>3. Se foi pelo WhatsApp: no computador, clique nos arquivos para baixar.<br>4. No SketchUp, clique no botão azul <b>Importar levantamento</b>: ele pega sozinho o último levantamento (pasta Levantamentos do OneDrive ou Downloads).</div>';
+  h+='<div class="card mut"><b>Como mandar para o computador</b><br>1. Toque em <b>Enviar</b> e escolha <b>OneDrive</b>.<br>2. Abra <b>Documentos › Levantamentos de Clientes</b>, entre na pasta do cliente (ou crie uma com o nome dele) e salve.<br>3. Toque em <b>📷 enviar as fotos</b> e salve na mesma pasta.<br>4. No computador, no SketchUp: <b>Extensões › Art MDF · Levantamento › Importar pasta de um cliente</b> e escolha a pasta.<br><span class="mut">Também dá pelo WhatsApp: no computador baixe o arquivo e use <b>Importar último levantamento baixado</b>.</span></div>';
   h+='<details class="card"><summary class="mut">Ver o texto do levantamento (avançado)</summary><button class="btn sec sm" style="margin-top:8px" data-act="cp">Copiar texto</button><textarea id="ta" readonly>'+esc(t)+'</textarea></details>';
   h+='<button class="btn sec" data-act="clr">➕ Novo levantamento (o atual fica guardado)</button>';
   md.innerHTML=h;md.style.display="block";
@@ -783,7 +783,7 @@ function montaPacote(lista){
     var nome=lista.length==1?ambs[0].base+".json":"levantamento-"+limpaNome(keep.cliente||"cliente")+"-todos.json";
     return{txt:JSON.stringify(json),nome:nome,fotos:files};});
 }
-var PEND=null,PK={},VERSAO="v14";
+var PEND=null,PK={},VERSAO="v15";
 function baixar(st,lista){st.textContent="Preparando...";montaPacote(lista).then(function(p){PEND=p;st.innerHTML='<button class="btn" data-act="dl2">📤 Pronto: toque aqui para enviar</button>';},function(){st.textContent="Não deu para preparar o arquivo.";});}
 function planoB(st){st.innerHTML='<div class="msg">Este celular não abriu a lista de envio com o arquivo. Escolha:</div>'+
   '<button class="btn" data-act="txt2" style="width:100%;margin-top:6px">💬 Enviar como mensagem (WhatsApp)</button>'+
