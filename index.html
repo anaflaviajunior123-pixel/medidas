@@ -123,6 +123,7 @@ function novo(){return{uid:novoUid(),cliente:"",ambiente:"Cozinha",peDireito:260
 var S=novo();
 try{var sv=localStorage.getItem(KEY);if(sv)S=Object.assign(novo(),JSON.parse(sv));else{var ov=localStorage.getItem(OLD);if(ov)migra(JSON.parse(ov));}}catch(e){}
 if(!S.uid)S.uid=novoUid();
+var ZK=1;/* zoom da tela quando o Chrome desenha o site largo demais (Fold fechado em pé) */
 var FT=[];/* fotos do levantamento aberto: {id,w,t,blob,url} */
 
 var V={z:1,ox:0,oy:0},tool="draw",ptype="tomada",sel=null,G=null,ptrs={},penSeen=false,lastTap=null,hist=[],fut=[];
@@ -408,7 +409,7 @@ function eraseAt(p,g){var e=hitEl(p.x,p.y,14);if(e){delEl(e.o.id);g.changed=true
 
 /* ---------- desenho na tela ---------- */
 function cores(){var cs=getComputedStyle(document.documentElement);["bg","card","ink","mut","line","acc","bad","ok","g1","g2"].forEach(function(k){C[k]=cs.getPropertyValue("--"+k).trim();});}
-function resize(){var r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;CW=r.width;CH=r.height;cv.width=Math.round(CW*dpr);cv.height=Math.round(CH*dpr);cx.setTransform(dpr,0,0,dpr,0,0);draw();}
+function resize(){var r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;CW=r.width/ZK;CH=r.height/ZK;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);cx.setTransform(dpr*ZK,0,0,dpr*ZK,0,0);draw();}
 function fit(){
   var ids=Object.keys(S.nodes);if(!CW)return;
   if(!ids.length){V.z=Math.min(CW,CH)/500;V.ox=CW/2;V.oy=CH/2;draw();return;}
@@ -507,7 +508,7 @@ function status(){
 }
 
 /* ---------- caneta, dedo e mouse ---------- */
-function pt(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+function pt(e){var r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZK,y:(e.clientY-r.top)/ZK};}
 function begin(p,id){
   var g={id:id,start:p,last:p,moved:false};
   if(tool=="draw"){g.type="draw";g.pts=[p];return g;}
@@ -913,7 +914,7 @@ var EV={on:false,w:null,z:1,ox:0,oy:0,flip:false,edit:false,G:null,ptr:{}},ev=do
 function evFlip(w){var d=wdir(w),nn=insideMap()[w.id]||{x:-d.y,y:d.x};return(d.x*nn.y-d.y*nn.x)<0;}
 function esx(X){return X*EV.z+EV.ox;}function esy(Z){return EV.oy-Z*EV.z;}
 function ewx(s){return(s-EV.ox)/EV.z;}function ewz(s){return(EV.oy-s)/EV.z;}
-function ept(e){var r=ev.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+function ept(e){var r=ev.getBoundingClientRect();return{x:(e.clientX-r.left)/ZK,y:(e.clientY-r.top)/ZK};}
 function abreParede(id,keep){
   if(!keep||!sel||sel.k=="w")sel=null;
   EV.on=true;EV.w=id;EV.edit=false;EV.G=null;EV.ptr={};
@@ -921,7 +922,7 @@ function abreParede(id,keep){
 }
 function fechaParede(){EV.on=false;EV.edit=false;EV.G=null;document.getElementById("elev").style.display="none";sel=null;after();}
 function evUpd(){if(!EV.on)return;var w=W(EV.w);if(!w){EV.on=false;document.getElementById("elev").style.display="none";return;}EV.flip=evFlip(w);evTit();evFotos();edraw();evInfo();}
-function evResize(){if(!EV.on)return;var r=ev.getBoundingClientRect(),dpr=window.devicePixelRatio||1;if(!r.width)return;EW=r.width;EH=r.height;ev.width=Math.round(EW*dpr);ev.height=Math.round(EH*dpr);ec.setTransform(dpr,0,0,dpr,0,0);edraw();}
+function evResize(){if(!EV.on)return;var r=ev.getBoundingClientRect(),dpr=window.devicePixelRatio||1;if(!r.width)return;EW=r.width/ZK;EH=r.height/ZK;ev.width=Math.round(r.width*dpr);ev.height=Math.round(r.height*dpr);ec.setTransform(dpr*ZK,0,0,dpr*ZK,0,0);edraw();}
 function evFit(){var w=W(EV.w);if(!w||!EW)return;EV.flip=evFlip(w);var L=wl(w),H=S.peDireito,ml=40,mr=16,mt=22,mb=44;
   EV.z=Math.min((EW-ml-mr)/Math.max(L,20),(EH-mt-mb)/Math.max(H,20));EV.ox=ml+(EW-ml-mr-L*EV.z)/2;EV.oy=EH-mb-(EH-mt-mb-H*EV.z)/2;edraw();}
 function evVizinho(dir){var w=W(EV.w);if(!w)return null;var nd=(dir>0)!=EV.flip?w.b:w.a;return at(nd).filter(function(x){return x!==w;})[0]||null;}
@@ -1190,14 +1191,17 @@ cores();
 if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){cores();draw();});
 if(window.ResizeObserver)new ResizeObserver(function(){resize();}).observe(cv);else window.addEventListener("resize",resize);
 document.querySelectorAll("#tools button")[0].className="on";
+/* Chrome às vezes desenha o site com ~980 px de largura num celular em pé (Fold fechado, "versão para computador"):
+   tudo fica miúdo. Aqui o app mede isso e se amplia sozinho para o tamanho certo do celular. */
+function ajustaZoom(){var a=screen.width||0,b=screen.height||0,sw=innerWidth>innerHeight?Math.max(a,b):Math.min(a,b),k=sw?innerWidth/sw:1;
+  if(!(navigator.maxTouchPoints>0)||k<1.4)k=1;k=Math.round(k*100)/100;
+  var bs=document.body.style;bs.zoom=k==1?"":k;bs.height=k==1?"":(innerHeight/k)+"px";bs.width=k==1?"":(innerWidth/k)+"px";
+  if(k!=ZK){ZK=k;resize();if(EV.on)evResize();}}
+ajustaZoom();
 titulo();updBtns();resize();fit();sheet();carregaFotos();
-/* Chrome em "Versão para computador" ignora o tamanho do celular e deixa tudo miúdo: avisa em letra grande */
-function avisoPC(){var a=screen.width||0,b=screen.height||0,sw=innerWidth>innerHeight?Math.max(a,b):Math.min(a,b),k=sw?innerWidth/sw:1,old=document.getElementById("avisoPC");
-  if(old)old.remove();if(!(navigator.maxTouchPoints>0)||!sw||k<1.5||sessionStorage.getItem("avisoPC"))return;
-  var d=document.createElement("div");d.id="avisoPC";d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99;background:#1d5fd1;color:#fff;font:"+Math.round(16*k)+"px/1.35 system-ui,sans-serif;padding:"+Math.round(14*k)+"px";
-  d.innerHTML='<b>As letras estão pequenas porque o Chrome está em “Versão para computador”.</b><br>No Chrome: toque nos 3 pontinhos ⋮ e desmarque <b>Versão para computador</b>.<br>Com o app instalado: Chrome › Configurações › <b>Site para computador</b> › desligar.<br><button style="margin-top:'+Math.round(10*k)+'px;font:inherit;font-weight:700;padding:'+Math.round(8*k)+'px '+Math.round(18*k)+'px;border:0;border-radius:'+Math.round(10*k)+'px;background:#fff;color:#1d5fd1">Entendi</button>';
-  d.querySelector("button").onclick=function(){try{sessionStorage.setItem("avisoPC","1");}catch(e){}d.remove();};document.body.appendChild(d);}
-avisoPC();window.addEventListener("resize",function(){clearTimeout(avisoPC.t);avisoPC.t=setTimeout(avisoPC,400);});
+window.addEventListener("resize",function(){ajustaZoom();});
+window.addEventListener("beforeprint",function(){document.body.style.zoom="";});
+window.addEventListener("afterprint",function(){ajustaZoom();});
 /* site próprio: funciona sem internet depois da primeira vez (no chat isso é ignorado) */
 try{if("serviceWorker" in navigator&&location.protocol=="https:"&&window.top===window.self)navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}
 </script>
