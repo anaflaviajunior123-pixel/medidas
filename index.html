@@ -656,22 +656,29 @@ function jsonOut(){
 
 /* ---------- trena a laser Bosch GLM (Bluetooth, Chrome do Android) ---------- */
 var LZ={on:false,dev:null,ch:null,campo:null,ult:0,uv:0,log:[],info:"",manual:false,tent:0};
-var LZ_SVCS=["02a6c0d0-0451-4000-b000-fb3210111989","0000fde8-0000-1000-8000-00805f9b34fb"];
+var LZ_SVCS=["02a6c0d0-0451-4000-b000-fb3210111989","0000fde8-0000-1000-8000-00805f9b34fb","00005301-0000-0041-5253-534f46540000","49535343-fe7d-4ae5-8fa9-9fafd205e455","6e400001-b5a3-f393-e0a9-e50e24dcca9e","0000ffe0-0000-1000-8000-00805f9b34fb","0000fff0-0000-1000-8000-00805f9b34fb","0000180a-0000-1000-8000-00805f9b34fb","0000180f-0000-1000-8000-00805f9b34fb"];
 var bLz=document.getElementById("bLaser");
 function lzBtn(st){bLz.className="ib"+(st=="on"?" lz":st=="wait"?" lzw":"");bLz.title=st=="on"?"Trena conectada":"Conectar trena a laser";}
 function hex(v){var o=[];for(var i=0;i<v.byteLength;i++)o.push(("0"+v.getUint8(i).toString(16)).slice(-2));return o.join(" ");}
 function lzLog(t){LZ.log.unshift(new Date().toLocaleTimeString()+"  "+t);if(LZ.log.length>12)LZ.log.pop();}
 function espera(ms){return new Promise(function(r){setTimeout(r,ms);});}
-function lzEscreve(b){var d=new Uint8Array(b),c=LZ.ch;return c.writeValue(d).catch(function(){return c.writeValueWithoutResponse?c.writeValueWithoutResponse(d):Promise.reject();});}
+function lzEscreve(b){var d=new Uint8Array(b),c=LZ.wch||LZ.ch;return c.writeValue(d).catch(function(){return c.writeValueWithoutResponse?c.writeValueWithoutResponse(d):Promise.reject();});}
 /* procura a característica da Bosch (02a6c0d1 ou 02a6c0d2) em qualquer serviço que a trena mostrar */
 function lzAchaCar(g){
   return g.getPrimaryServices().then(function(ss){
+    lzLog("serviços: "+ss.map(function(x){return x.uuid.slice(0,8);}).join(", "));
     return Promise.all(ss.map(function(s){return s.getCharacteristics().then(function(cs){return cs.map(function(c){return{s:s.uuid,c:c};});},function(){return[];});}));
   }).then(function(ls){
-    var todas=[].concat.apply([],ls),boa=todas.filter(function(x){return/^02a6c0d/.test(x.c.uuid)&&(x.c.properties.notify||x.c.properties.indicate);});
-    LZ.info=todas.map(function(x){return x.s.slice(0,8)+"/"+x.c.uuid.slice(0,8);}).join(", ");
-    if(!boa.length)throw new Error("sem característica Bosch");
-    return boa.sort(function(a,b){return a.c.uuid<b.c.uuid?-1:1;})[0].c;
+    var todas=[].concat.apply([],ls);
+    function pr(x){var p=x.c.properties;return(p.notify?"n":"")+(p.indicate?"i":"")+(p.write?"w":"")+(p.writeWithoutResponse?"W":"")+(p.read?"r":"");}
+    LZ.info=todas.map(function(x){return x.s.slice(0,8)+"/"+x.c.uuid.slice(0,8)+"("+pr(x)+")";}).join(", ");lzLog("canais: "+LZ.info);
+    var avisa=todas.filter(function(x){return(x.c.properties.notify||x.c.properties.indicate)&&!/^0000(180a|180f)/.test(x.s);});
+    function nota(x){return/^02a6c0d/.test(x.c.uuid)?0:/^00004301/.test(x.c.uuid)?1:/^00005301/.test(x.s)?2:3;}
+    if(!avisa.length)throw new Error("a trena não mostrou canal de medida");
+    avisa.sort(function(a,b){return nota(a)-nota(b);});
+    var esc1=avisa[0],p=esc1.c.properties;
+    LZ.wch=(p.write||p.writeWithoutResponse)?esc1.c:(todas.filter(function(x){return x.s==esc1.s&&(x.c.properties.write||x.c.properties.writeWithoutResponse);})[0]||{c:esc1.c}).c;
+    return esc1.c;
   });
 }
 function lzLiga(){
