@@ -758,6 +758,7 @@ md.addEventListener("click",function(e){
   else if(a=="dl")baixar(st,[S]);
   else if(a=="dlall")baixar(st,mesmoCliente());
   else if(a=="dl2")compartilha(st,PEND);
+  else if(a=="fot2")mandaFotos(st,PEND);
   else if(a=="pdf")fazPDF(st);
   else if(a=="clr"){fechaModal();novoAmbiente(false);}
 });
@@ -792,12 +793,21 @@ function compartilha(st,p){
   }
   /* onde o aparelho deixa, abre direto a lista de apps (WhatsApp, OneDrive) com o arquivo e as fotos */
   var J=null,T=null;try{J=new File([txt],nome,{type:"application/json"});T=new File([txt],nome.replace(/\.json$/,".txt"),{type:"text/plain"});}catch(e){}
-  var tent=[];if(J){tent.push([J].concat(p.fotos),[T].concat(p.fotos));if(p.fotos.length)tent.push([J],[T]);}
+  /* arquivo sozinho: misturado com fotos o WhatsApp some da lista; as fotos vão num segundo toque */
+  var tent=[];if(J)tent.push([J],[T]);
   for(var k=0;k<tent.length;k++){try{if(navigator.canShare&&navigator.canShare({files:tent[k]})){var fz=tent[k].length-1;
-    navigator.share({files:tent[k],title:nome}).then(function(){st.textContent="Enviado ✔"+(fz?" (com "+fz+" fotos)":"");},function(er){
+    navigator.share({files:tent[k],title:nome}).then(function(){fimArquivo(st,p);},function(er){
       if(er&&er.name=="AbortError")st.textContent="Cancelado.";else if(er&&er.name=="NotAllowedError")st.innerHTML='<button class="btn" data-act="dl2">📤 Toque aqui para enviar</button>';else salvar();});return;}}catch(e){}}
   salvar();
 }
+function fimArquivo(st,p){var n=p.fotos.length;
+  st.innerHTML=n?'Arquivo enviado ✔<br><button class="btn" data-act="fot2" style="margin-top:8px">📷 Agora enviar as '+n+(n>1?' fotos':' foto')+'</button>':"Enviado ✔";}
+function mandaFotos(st,p){if(!p||!p.fotos.length)return;var fs=p.fotos,n=fs.length;
+  try{if(navigator.canShare&&navigator.canShare({files:fs})){navigator.share({files:fs,title:"Fotos "+p.nome.replace(/\.json$/,"")}).then(function(){st.textContent="Arquivo e "+n+(n>1?" fotos enviados ✔":" foto enviada ✔");},
+    function(er){if(er&&er.name=="AbortError")return;baixaFotos(st,fs);});return;}}catch(e){}
+  baixaFotos(st,fs);}
+function baixaFotos(st,fs){fs.forEach(function(bl,i){setTimeout(function(){var l=document.createElement("a");l.href=URL.createObjectURL(bl);l.download=bl.name;document.body.appendChild(l);l.click();l.remove();},i*400);});
+  st.textContent="Fotos salvas em Downloads. Mande pelo WhatsApp: 📎 > Galeria.";}
 /* paredes numeradas em ordem; TODAS as medidas em milímetro (unidade:"mm"), y para cima */
 function mm(v){return Math.round(v*10);}
 function jsonOut(){

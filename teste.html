@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste da tela</title>
+<style>body{margin:0;padding:3vw;font:6vw/1.35 system-ui,sans-serif;background:#fff;color:#000}b{color:#1d5fd1}button{font:inherit;padding:2vw 4vw;margin-top:3vw}</style>
+</head><body>
+<div id="o">...</div>
+<button onclick="m()">Atualizar</button>
+<script>
+function m(){var v=window.visualViewport||{},z=0;
+ try{z=getComputedStyle(document.body).zoom}catch(e){}
+ var l=[
+ "Largura página: <b>"+innerWidth+"</b>",
+ "Altura página: <b>"+innerHeight+"</b>",
+ "Tela (screen): <b>"+screen.width+" × "+screen.height+"</b>",
+ "Pixel ratio: <b>"+(window.devicePixelRatio||1).toFixed(3)+"</b>",
+ "Visual: <b>"+Math.round(v.width||0)+" × "+Math.round(v.height||0)+" · escala "+(v.scale||0).toFixed(2)+"</b>",
+ "Outer: <b>"+outerWidth+" × "+outerHeight+"</b>",
+ "Toque: <b>"+navigator.maxTouchPoints+"</b> · em pé: <b>"+(matchMedia("(orientation:portrait)").matches?"sim":"não")+"</b>",
+ "App instalado: <b>"+(matchMedia("(display-mode: standalone)").matches?"sim":"não")+"</b>",
+ "Navegador: <small>"+navigator.userAgent+"</small>"];
+ document.getElementById("o").innerHTML=l.join("<br>");
+ if(window.caches)caches.keys().then(function(k){document.getElementById("o").innerHTML+="<br>Versão guardada: <b>"+(k.join(", ")||"nenhuma")+"</b>";});}
+m();addEventListener("resize",m);
+</script>
+</body></html>
