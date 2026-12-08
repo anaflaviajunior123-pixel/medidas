@@ -729,7 +729,7 @@ function conferencia(){
 }
 document.getElementById("bExp").onclick=function(){
   var J=jsonOut(),t=JSON.stringify(J,null,1),cf=conferencia(),mc=mesmoCliente();
-  var h='<div class="hd"><span>Exportar</span><button class="x" data-act="x">✕</button></div><div class="card"><p><b>'+esc(S.ambiente||"Ambiente")+'</b>'+(S.cliente?' · '+esc(S.cliente):'')+'<br><span class="mut">'+S.walls.length+" paredes · "+S.vaos.length+" vãos · "+S.pontos.length+" pontos · "+S.objs.length+" objetos · "+FT.length+" fotos</span></p>";
+  var h='<div class="hd"><span>Exportar <small class="mut" style="font-weight:normal">'+VERSAO+'</small></span><button class="x" data-act="x">✕</button></div><div class="card"><p><b>'+esc(S.ambiente||"Ambiente")+'</b>'+(S.cliente?' · '+esc(S.cliente):'')+'<br><span class="mut">'+S.walls.length+" paredes · "+S.vaos.length+" vãos · "+S.pontos.length+" pontos · "+S.objs.length+" objetos · "+FT.length+" fotos</span></p>";
   h+='<b style="font-size:14px">Conferência</b>';
   h+=cf.filter(function(x){return x.c=="bad";}).length?"":'<div class="msg ok">✔ Medidas conferidas.</div>';
   cf.forEach(function(x){h+=x.go?'<button class="msg '+x.c+'" data-go="'+x.go+'" style="display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px">'+esc(x.t)+' <b style="float:right">›</b></button>':'<div class="msg '+x.c+'">'+esc(x.t)+'</div>';});
@@ -783,7 +783,7 @@ function montaPacote(lista){
     var nome=lista.length==1?ambs[0].base+".json":"levantamento-"+limpaNome(keep.cliente||"cliente")+"-todos.json";
     return{txt:JSON.stringify(json),nome:nome,fotos:files};});
 }
-var PEND=null,PK={};
+var PEND=null,PK={},VERSAO="v14";
 function baixar(st,lista){st.textContent="Preparando...";montaPacote(lista).then(function(p){PEND=p;st.innerHTML='<button class="btn" data-act="dl2">📤 Pronto: toque aqui para enviar</button>';},function(){st.textContent="Não deu para preparar o arquivo.";});}
 function planoB(st){st.innerHTML='<div class="msg">Este celular não abriu a lista de envio com o arquivo. Escolha:</div>'+
   '<button class="btn" data-act="txt2" style="width:100%;margin-top:6px">💬 Enviar como mensagem (WhatsApp)</button>'+
@@ -1257,7 +1257,10 @@ window.addEventListener("resize",function(){ajustaZoom();});
 window.addEventListener("beforeprint",function(){document.body.style.zoom="";});
 window.addEventListener("afterprint",function(){ajustaZoom();});
 /* site próprio: funciona sem internet depois da primeira vez (no chat isso é ignorado) */
-try{if("serviceWorker" in navigator&&location.protocol=="https:"&&window.top===window.self)navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}
+/* versão nova: quando o celular instala a versão nova, recarrega uma vez (sem precisar fechar e abrir várias vezes) */
+try{if("serviceWorker" in navigator&&location.protocol=="https:"&&window.top===window.self){var swTinha=!!navigator.serviceWorker.controller,swRec=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(swTinha&&!swRec){swRec=true;save();location.reload();}});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){try{r.update();}catch(e){}}).catch(function(){});}}catch(e){}
 </script>
 </body>
 </html>
