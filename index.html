@@ -655,32 +655,63 @@ function jsonOut(){
 
 
 /* ---------- trena a laser Bosch GLM (Bluetooth, Chrome do Android) ---------- */
-var LZ={on:false,dev:null,ch:null,campo:null,ult:0,uv:0};
-var LZ_SVC="02a6c0d0-0451-4000-b000-fb3210111989",LZ_CHR="02a6c0d1-0451-4000-b000-fb3210111989";
+var LZ={on:false,dev:null,ch:null,campo:null,ult:0,uv:0,log:[],info:"",manual:false,tent:0};
+var LZ_SVCS=["02a6c0d0-0451-4000-b000-fb3210111989","0000fde8-0000-1000-8000-00805f9b34fb"];
 var bLz=document.getElementById("bLaser");
 function lzBtn(st){bLz.className="ib"+(st=="on"?" lz":st=="wait"?" lzw":"");bLz.title=st=="on"?"Trena conectada":"Conectar trena a laser";}
-function lzEscreve(b){var d=new Uint8Array(b);return(LZ.ch.writeValueWithoutResponse?LZ.ch.writeValueWithoutResponse(d):LZ.ch.writeValue(d)).catch(function(){return LZ.ch.writeValue(d);});}
+function hex(v){var o=[];for(var i=0;i<v.byteLength;i++)o.push(("0"+v.getUint8(i).toString(16)).slice(-2));return o.join(" ");}
+function lzLog(t){LZ.log.unshift(new Date().toLocaleTimeString()+"  "+t);if(LZ.log.length>12)LZ.log.pop();}
+function espera(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function lzEscreve(b){var d=new Uint8Array(b),c=LZ.ch;return c.writeValue(d).catch(function(){return c.writeValueWithoutResponse?c.writeValueWithoutResponse(d):Promise.reject();});}
+/* procura a característica da Bosch (02a6c0d1 ou 02a6c0d2) em qualquer serviço que a trena mostrar */
+function lzAchaCar(g){
+  return g.getPrimaryServices().then(function(ss){
+    return Promise.all(ss.map(function(s){return s.getCharacteristics().then(function(cs){return cs.map(function(c){return{s:s.uuid,c:c};});},function(){return[];});}));
+  }).then(function(ls){
+    var todas=[].concat.apply([],ls),boa=todas.filter(function(x){return/^02a6c0d/.test(x.c.uuid)&&(x.c.properties.notify||x.c.properties.indicate);});
+    LZ.info=todas.map(function(x){return x.s.slice(0,8)+"/"+x.c.uuid.slice(0,8);}).join(", ");
+    if(!boa.length)throw new Error("sem característica Bosch");
+    return boa.sort(function(a,b){return a.c.uuid<b.c.uuid?-1:1;})[0].c;
+  });
+}
 function lzLiga(){
   lzBtn("wait");
-  return LZ.dev.gatt.connect().then(function(g){return g.getPrimaryService(LZ_SVC);}).then(function(s){return s.getCharacteristic(LZ_CHR);}).then(function(c){
-    LZ.ch=c;c.addEventListener("characteristicvaluechanged",lzValor);return c.startNotifications();
-  }).then(function(){return lzEscreve([0xC0,0x55,0x02,0x01,0x00,0x1A]);}).then(function(){
-    LZ.on=true;lzBtn("on");toast("📏 Trena conectada. Toque numa parede e aperte o botão vermelho da trena.");
+  return LZ.dev.gatt.connect().then(function(g){return espera(500).then(function(){return lzAchaCar(g);});}).then(function(c){
+    LZ.ch=c;lzLog("ligado em "+c.uuid.slice(0,8));c.removeEventListener("characteristicvaluechanged",lzValor);c.addEventListener("characteristicvaluechanged",lzValor);return c.startNotifications();
+  }).then(function(){return espera(500);}).then(function(){return lzEscreve([0xC0,0x55,0x02,0x01,0x00,0x1A]);}).then(function(){
+    var era=LZ.on;LZ.on=true;LZ.tent=0;lzBtn("on");if(!era)toast("📏 Trena conectada. Toque numa parede e aperte o botão vermelho da trena.");
   });
 }
 function lzConecta(){
-  if(LZ.on){if(confirm("Desconectar a trena?")){LZ.dev.gatt.disconnect();}return;}
+  if(LZ.on||LZ.dev){lzPainel();return;}
   if(!navigator.bluetooth){toast(/iPhone|iPad|iPod/.test(navigator.userAgent)?"No iPhone a trena não conecta no app: digite a medida.":"Abra o app pelo Chrome do Android para usar a trena.");return;}
-  var p=LZ.dev?Promise.resolve(LZ.dev):navigator.bluetooth.requestDevice({filters:[{services:[LZ_SVC]},{namePrefix:"GLM"},{namePrefix:"Bosch"}],optionalServices:[LZ_SVC]}).then(function(d){
-    LZ.dev=d;d.addEventListener("gattserverdisconnected",function(){LZ.on=false;LZ.ch=null;lzBtn("");toast("Trena desconectada. Toque em 📏 para ligar de novo.");});return d;});
-  p.then(lzLiga).catch(function(e){lzBtn("");if(e&&e.name=="NotFoundError")return;toast("Não conectou. Ligue o Bluetooth da trena (botão ✱) e tente de novo.");});
+  navigator.bluetooth.requestDevice({filters:[{services:[LZ_SVCS[0]]},{services:[LZ_SVCS[1]]},{namePrefix:"GLM"},{namePrefix:"Bosch"}],optionalServices:LZ_SVCS}).then(function(d){
+    LZ.dev=d;LZ.manual=false;
+    d.addEventListener("gattserverdisconnected",function(){LZ.on=false;LZ.ch=null;lzBtn("");lzLog("desconectou");
+      if(!LZ.manual&&LZ.tent<5){LZ.tent++;setTimeout(function(){lzLiga().catch(function(){lzBtn("");});},800);}
+      else if(!LZ.manual)toast("Trena desconectada. Toque em 📏 para ligar de novo.");});
+    return lzLiga();
+  }).catch(function(e){lzBtn("");if(e&&e.name=="NotFoundError")return;lzLog("erro: "+(e&&e.message));toast("Não conectou. Ligue o Bluetooth da trena (botão ✱) e tente de novo. Toque em 📏 para ver o motivo.");});
 }
+/* painel da trena: estado, religar e o que chegou dela (para achar defeito) */
+function lzPainel(){
+  md.innerHTML='<div class="hd"><span>📏 Trena a laser</span><button class="x" data-lz="x">✕</button></div><div class="card"><p>'+(LZ.on?'<b class="ok">Conectada</b>':'<b class="bad">Desligada</b>')+(LZ.dev?" · "+esc(LZ.dev.name||"sem nome"):"")+'</p>'+
+    '<div class="row"><button class="btn" data-lz="liga">Ligar de novo</button><button class="btn sec" data-lz="outra">Escolher outra trena</button><button class="btn del" data-lz="desl">Desconectar</button></div></div>'+
+    '<details class="card" open><summary class="mut">O que a trena mandou (mostre esta tela se não funcionar)</summary><textarea readonly style="height:200px">'+esc((LZ.log.join("\n")||"nada ainda")+"\n\ncaracterísticas: "+LZ.info)+'</textarea></details>';
+  md.style.display="block";
+}
+md.addEventListener("click",function(e){var b=e.target.closest("[data-lz]");if(!b)return;var a=b.dataset.lz;
+  if(a=="x"){fechaModal();return;}
+  if(a=="liga"){LZ.manual=false;LZ.tent=0;fechaModal();if(LZ.dev)lzLiga().catch(function(er){lzBtn("");lzLog("erro: "+(er&&er.message));toast("Não conectou. Aperte o ✱ da trena e tente de novo.");});return;}
+  if(a=="desl"||a=="outra"){LZ.manual=true;try{if(LZ.dev&&LZ.dev.gatt.connected)LZ.dev.gatt.disconnect();}catch(_){}LZ.on=false;LZ.dev=null;lzBtn("");fechaModal();if(a=="outra")lzConecta();}
+});
 bLz.onclick=lzConecta;
 function lzValor(e){
-  var v=e.target.value;if(!v||v.byteLength<11)return;
-  if(v.getUint8(0)!=0xC0||v.getUint8(1)!=0x55||v.getUint8(2)!=0x10||v.getUint8(3)!=0x06)return;
+  var v=e.target.value;if(!v)return;var h=hex(v);lzLog(h);
+  if(v.byteLength<11||v.getUint8(0)!=0xC0||v.getUint8(1)!=0x55||v.getUint8(2)!=0x10)return;
+  var t=v.getUint8(3);if(t!=0x06&&t!=0x2e&&t!=0x0a)return;
   var m=v.getFloat32(7,true);if(!(m>0&&m<300))return;
-  var mmv=Math.round(m*1000),t=Date.now();if(mmv==LZ.uv&&t-LZ.ult<800)return;LZ.uv=mmv;LZ.ult=t;
+  var mmv=Math.round(m*1000),tm=Date.now();if(mmv==LZ.uv&&tm-LZ.ult<800)return;LZ.uv=mmv;LZ.ult=tm;
   lzUsa(mmv);
 }
 /* põe a medida no campo certo: parede = medida real e já passa para a próxima; porta/ponto = campo tocado por último */
