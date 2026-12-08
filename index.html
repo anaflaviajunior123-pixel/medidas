@@ -52,13 +52,33 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);borde
 .msg{font-size:13px;margin:8px 0}.bad{color:var(--bad)}.ok{color:var(--ok)}.mut{color:var(--mut);font-size:13px}
 .ref{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);vertical-align:middle}
 textarea{height:170px;font:12px monospace}
+body.big #tools button{padding:10px 2px 12px;font-size:13px}body.big #tools button b{font-size:28px}
+body.big .ib{min-width:50px;height:48px;font-size:20px}
+body.big .chip,body.big .hq,body.big .btn.sm,body.big #evinfo .btn.sm{padding:10px 14px;font-size:15px}
+body.big #evtop .btn{padding:12px 16px;font-size:17px}
+body.big input,body.big select{font-size:18px;padding:13px}
+body.big #evinfo{font-size:15px}
+#print{display:none}
+@media print{body{display:block;height:auto;overflow:visible;background:#fff;color:#000}body>*:not(#print){display:none!important}#print{display:block;font:12px system-ui,sans-serif;color:#000}
+  #print .pg{page-break-after:always;padding:6mm 0}#print img{max-width:100%}#print table{border-collapse:collapse;width:100%;margin-top:6px}#print td,#print th{border:1px solid #999;padding:3px 5px;text-align:left}#print h1{font-size:18px;margin:0 0 4px}#print h2{font-size:15px;margin:10px 0 4px}
+  #print .fts{display:flex;flex-wrap:wrap;gap:6px}#print .fts img{width:48%;border:1px solid #ccc}}
+#formas{position:absolute;left:0;right:0;top:56%;display:none;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 14px}
+#formas button{min-width:76px;padding:10px 8px;border:1px solid var(--acc);border-radius:12px;background:var(--card);color:var(--acc);font-weight:700;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#formas button b{font-size:24px;line-height:1}
 #elev{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;background:var(--bg)}
 #evtop{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--line)}
 #evtop b{flex:1;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #evtop .btn{padding:8px 12px}
+#evfotos{display:none;gap:6px;padding:6px 8px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line)}
+#evfotos img{height:54px;width:auto;border-radius:6px;border:1px solid var(--line);flex:none}
+#evfotos button{flex:none;height:54px;padding:0 10px;border:1px dashed var(--acc);border-radius:6px;background:none;color:var(--acc);font-weight:700;font-size:12px}
+.fotoG{width:100%;border-radius:10px;display:block}
 #ev{flex:1;min-height:0;width:100%;touch-action:none;display:block}
-#evinfo{padding:6px 10px;background:var(--card);border-top:1px solid var(--line);font-size:13px;display:flex;gap:6px;align-items:center;min-height:46px}
-#evinfo span{flex:1}
+#evinfo{padding:6px 10px;background:var(--card);border-top:1px solid var(--line);font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:46px}
+#evinfo span{flex:1 1 60%}
+#evinfo .btn.sm{padding:7px 10px}
+.hq{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:16px;padding:6px 10px;font-size:13px;font-weight:600}
+.lzs{background:#e8f5e9;color:#1e8449;border:1px solid #1e8449;border-radius:16px;padding:5px 9px;font-size:12px;font-weight:700}
 #sheet{z-index:3}
 #toast{position:fixed;left:50%;top:100px;transform:translateX(-50%);max-width:90%;text-align:center;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:18px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
 </style>
@@ -75,13 +95,16 @@ textarea{height:170px;font:12px monospace}
 <div id="wrap">
   <canvas id="cv"></canvas>
   <div id="status"></div>
-  <div id="hint">✏️ Desenhe as paredes com a caneta ou o dedo.<br>O traço vira reta sozinho.<br><br>Depois toque numa parede para digitar a medida.</div>
-  <div id="elev"><div id="evtop"><button class="ib" id="evPrev" title="Parede da esquerda">◀</button><b id="evTit"></b><button class="ib" id="evNext" title="Parede da direita">▶</button><button class="btn" id="evX">✔ Pronto</button></div><canvas id="ev"></canvas><div id="evinfo"></div></div>
+  <div id="hint">✏️ Desenhe as paredes com a caneta ou o dedo.<br>O traço vira reta sozinho.<br><br>Depois toque numa parede para digitar a medida.<br><br>Ou comece por uma forma pronta:</div>
+  <div id="formas"><button data-f="1"><b>▬</b>1 parede</button><button data-f="L"><b>┐</b>Canto L</button><button data-f="U"><b>⊓</b>U (3 paredes)</button><button data-f="4"><b>▭</b>Fechado</button></div>
+  <div id="elev"><div id="evtop"><button class="ib" id="evPrev" title="Parede da esquerda">◀</button><b id="evTit"></b><button class="ib" id="evNext" title="Parede da direita">▶</button><button class="ib" id="evFoto" title="Foto da parede">📷</button><button class="btn" id="evX">✔ Pronto</button></div><div id="evfotos"></div><canvas id="ev"></canvas><div id="evinfo"></div></div>
   <div id="sheet"></div>
 </div>
 <div id="sub"></div>
 <nav id="tools"></nav>
 <div class="modal" id="modal"></div>
+<input type="file" id="fotoIn" accept="image/*" multiple hidden>
+<div id="print"></div>
 <div id="toast"></div>
 <script>
 var TP={agua_fria:["Água fria",60,"AF"],agua_quente:["Água quente",60,"AQ"],esgoto:["Esgoto",10,"E"],tomada:["Tomada",30,"T"],interruptor:["Interruptor",110,"I"],luz:["Ponto de luz",240,"L"],gas:["Gás",60,"G"],outro:["Outro",100,"?"]};
@@ -92,9 +115,12 @@ var OT={pilar:["🏛️ Pilar","#8d8a82"],viga:["➖ Viga","#a0522d"],pedra:["�
 var CT={embutir:"Embutir",sobrepor:"Sobrepor",esculpida:"Esculpida",tanque:"Tanque"};
 var DICA={draw:"Risque as paredes. O traço vira reta sozinho. Porta e pontos: segure e arraste.",adj:"Arraste cantos e paredes. Dois toques numa parede criam uma quina.",erase:"Toque ou passe por cima do que quer apagar.",porta:"Toque na parede: ela abre de frente para você pôr a porta.",janela:"Toque na parede: ela abre de frente para você pôr a janela.",ponto:"Escolha o tipo e toque na parede: ela abre de frente para você posicionar.",obj:"Escolha pilar, viga, pedra ou cuba e toque na parede: ela abre de frente (a cuba vai em cima da pedra)."};
 
-function novo(){return{cliente:"",ambiente:"Cozinha",peDireito:260,espessura:10,nodes:{},walls:[],vaos:[],pontos:[],objs:[],seq:1};}
+function novoUid(){return"L"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function novo(){return{uid:novoUid(),cliente:"",ambiente:"Cozinha",peDireito:260,espessura:10,nodes:{},walls:[],vaos:[],pontos:[],objs:[],seq:1};}
 var S=novo();
 try{var sv=localStorage.getItem(KEY);if(sv)S=Object.assign(novo(),JSON.parse(sv));else{var ov=localStorage.getItem(OLD);if(ov)migra(JSON.parse(ov));}}catch(e){}
+if(!S.uid)S.uid=novoUid();
+var FT=[];/* fotos do levantamento aberto: {id,w,t,blob,url} */
 
 var V={z:1,ox:0,oy:0},tool="draw",ptype="tomada",sel=null,G=null,ptrs={},penSeen=false,lastTap=null,hist=[],fut=[];
 var cv=document.getElementById("cv"),cx=cv.getContext("2d"),CW=0,CH=0,C={};
@@ -105,9 +131,10 @@ function n(v){v=parseFloat(String(v).replace(",","."));return isNaN(v)?0:v;}
 function fmt(v){return String(Math.round(v*10));}
 function mmIn(v){return n(v)/10;}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
+function uk(){return document.body.classList.contains("big")?1.35:1;}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function toast(t){var el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(function(){el.style.opacity=0;},2600);}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function save(){try{S.t=Date.now();var j=JSON.stringify(S);localStorage.setItem(KEY,j);if(S.walls.length||localStorage.getItem("lev_"+S.uid))localStorage.setItem("lev_"+S.uid,j);}catch(e){}}
 function sx(x){return x*V.z+V.ox;}function sy(y){return y*V.z+V.oy;}
 function wx(s){return(s-V.ox)/V.z;}function wy(s){return(s-V.oy)/V.z;}
 
@@ -185,7 +212,7 @@ function cleanup(){
   var ids={};S.walls.forEach(function(w){ids[w.id]=1;});
   S.vaos=S.vaos.filter(function(e){return ids[e.w];});S.pontos=S.pontos.filter(function(e){return ids[e.w];});S.objs=S.objs.filter(function(e){return ids[e.w];});
   for(var id in S.nodes)if(!at(id).length)delete S.nodes[id];
-  if(sel&&sel.k=="w"&&!W(sel.id))sel=null;if(sel&&sel.k!="w"&&!findEl(sel.id))sel=null;
+  if(sel&&sel.k=="w"&&!W(sel.id))sel=null;if(sel&&sel.k!="w"&&sel.k!="diag"&&!findEl(sel.id))sel=null;
 }
 function delWall(w){S.walls=S.walls.filter(function(x){return x!==w;});cleanup();}
 function delEl(id){S.vaos=S.vaos.filter(function(e){return e.id!=id;});S.pontos=S.pontos.filter(function(e){return e.id!=id;});S.objs=S.objs.filter(function(e){return e.id!=id;});cleanup();}
@@ -229,6 +256,37 @@ function setLen(w,L){
 }
 function dispD(e,k){var L=wl(W(e.w));return k=="v"?(e.ref?L-e.d-e.larg:e.d):(e.ref?L-e.d:e.d);}
 function setDispD(e,k,v){var L=wl(W(e.w));e.d=k=="v"?(e.ref?L-v-e.larg:v):(e.ref?L-v:v);}
+
+/* ---------- formas prontas: um toque e as paredes aparecem, depois é só medir ---------- */
+var FORMAS={"1":[[0,0],[300,0]],"L":[[0,0],[300,0],[300,250]],"U":[[0,250],[0,0],[300,0],[300,250]],"4":[[0,0],[300,0],[300,250],[0,250],"fecha"]};
+function forma(t){
+  var pts=FORMAS[t];if(!pts)return;snap();var ids=[];
+  pts.forEach(function(p){if(p=="fecha")ids.push(ids[0]);else ids.push(nid(p[0],p[1]));});
+  for(var i=1;i<ids.length;i++)addWall(ids[i-1],ids[i]);
+  var w0=S.walls[S.walls.length-ids.length+1];sel={k:"w",id:w0.id,focus:1};fit();after();
+  toast("Agora meça cada parede: digite ou use a trena. Ela passa sozinha para a próxima.");
+}
+document.getElementById("formas").addEventListener("click",function(e){var b=e.target.closest("[data-f]");if(b)forma(b.dataset.f);});
+
+/* ---------- esquadro: ambiente de 4 paredes + diagonal = ângulos reais ---------- */
+function quad(){var cs=comps();if(cs.length!=1||!cs[0].closed||cs[0].nodes.length!=4)return null;var c=cs[0];
+  function len(i){var w=c.ws[i].w;return w.m!=null?w.m:wl(w);}
+  return{ns:c.nodes,a:len(0),b:len(1),c:len(2),d:len(3),esp:Math.hypot(len(0),len(1))};}
+function angCanto(id){var ws=at(id);if(ws.length!=2)return null;var p=P(id),a=P(oth(ws[0],id)),b=P(oth(ws[1],id)),ux=a.x-p.x,uy=a.y-p.y,vx=b.x-p.x,vy=b.y-p.y;
+  return Math.acos(clamp((ux*vx+uy*vy)/(Math.hypot(ux,uy)*Math.hypot(vx,vy)||1),-1,1))*180/Math.PI;}
+function diagApply(e){
+  var q=quad();if(!q)return;var a=q.a,b=q.b,c=q.c,d=q.d;
+  if(!(a+b>e&&Math.abs(a-b)<e&&c+d>e&&Math.abs(c-d)<e)){S.diagMsg='<span class="bad">Essa diagonal não fecha com as paredes. Confira a medida da diagonal e das paredes.</span>';return;}
+  var N=q.ns.map(P),n0=N[0],ux=N[1].x-n0.x,uy=N[1].y-n0.y,ul=Math.hypot(ux,uy)||1;ux/=ul;uy/=ul;
+  function cr(p,r){return(p.x-n0.x)*(r.y-n0.y)-(p.y-n0.y)*(r.x-n0.x);}
+  var s1=cr(N[1],N[2])>=0?1:-1,s2=cr(N[2],N[3])>=0?1:-1;
+  function rot(x,y,t){return{x:x*Math.cos(t)-y*Math.sin(t),y:x*Math.sin(t)+y*Math.cos(t)};}
+  var A=Math.acos(clamp((a*a+e*e-b*b)/(2*a*e),-1,1)),v=rot(ux,uy,s1*A),B=Math.acos(clamp((e*e+d*d-c*c)/(2*e*d),-1,1)),w3=rot(v.x,v.y,s2*B);
+  N[1].x=n0.x+ux*a;N[1].y=n0.y+uy*a;N[2].x=n0.x+v.x*e;N[2].y=n0.y+v.y*e;N[3].x=n0.x+w3.x*d;N[3].y=n0.y+w3.y*d;
+  S.diag=e;var dif=e-q.esp,ang=q.ns.map(function(id,i){return(i+1)+": "+angCanto(id).toFixed(1).replace(".",",")+"°";}).join(" · ");
+  S.diagMsg=Math.abs(dif)<=0.3?'<span class="ok">✔ No esquadro (diferença de '+fmt(Math.abs(dif))+' mm).</span>':'<span class="bad">Fora de esquadro: a diagonal está '+fmt(Math.abs(dif))+' mm '+(dif>0?"maior":"menor")+' do que no esquadro.</span>';
+  S.diagMsg+='<br><span class="mut">Cantos: '+ang+'. O desenho foi ajustado para o ângulo real.</span>';
+}
 
 /* ---------- desenho livre -> retas ---------- */
 function segDist(p,a,b){var dx=b.x-a.x,dy=b.y-a.y,L=dx*dx+dy*dy,t=L?((p.x-a.x)*dx+(p.y-a.y)*dy)/L:0;t=clamp(t,0,1);return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);}
@@ -402,15 +460,16 @@ function draw(){
   });
   /* pontos */
   S.pontos.forEach(function(e){var s=elScreen(e,"p",IM);if(!s)return;var on=sel&&sel.id==e.id;
-    cx.beginPath();cx.arc(s.c.x,s.c.y,9,0,7);cx.fillStyle=COR[e.tipo]||"#555";cx.fill();cx.lineWidth=on?3:1;cx.strokeStyle=on?C.acc:"#000";cx.stroke();
+    cx.beginPath();cx.arc(s.c.x,s.c.y,9*uk(),0,7);cx.fillStyle=COR[e.tipo]||"#555";cx.fill();cx.lineWidth=on?3:1;cx.strokeStyle=on?C.acc:"#000";cx.stroke();
     cx.font="bold 8px system-ui";cx.textAlign="center";cx.textBaseline="middle";cx.fillStyle=(e.tipo=="tomada")?"#000":"#fff";cx.fillText(TP[e.tipo]?TP[e.tipo][2]:"?",s.c.x,s.c.y+.5);});
   /* medidas das paredes (do lado de fora) */
   S.walls.forEach(function(w){var a=P(w.a),b=P(w.b),d=wdir(w),nn=IM[w.id]||{x:-d.y,y:d.x},off=wp/2+13;
     var x=(sx(a.x)+sx(b.x))/2-nn.x*off,y=(sy(a.y)+sy(b.y))/2-nn.y*off,ang=Math.atan2(d.y,d.x),L=wl(w);
     if(L*V.z<18)return;
-    if(w.m==null)label(fmt(L),x,y,ang,"italic 13px system-ui",C.mut);
-    else if(bad(w))label(fmt(w.m)+" ≠ "+fmt(L),x,y,ang,"bold 14px system-ui",C.bad);
-    else label(fmt(w.m),x,y,ang,"bold 14px system-ui",C.ink);});
+    var fz=FT.some(function(f){return f.w==w.id;})?" 📷":"";
+    if(w.m==null)label(fmt(L)+fz,x,y,ang,"italic 13px system-ui",C.mut);
+    else if(bad(w))label(fmt(w.m)+" ≠ "+fmt(L)+fz,x,y,ang,"bold 14px system-ui",C.bad);
+    else label(fmt(w.m)+fz,x,y,ang,"bold 14px system-ui",C.ink);});
   /* cantos */
   for(var id in S.nodes){var p=S.nodes[id],dg=at(id).length;
     if(tool=="adj"||dg==1){cx.beginPath();cx.arc(sx(p.x),sy(p.y),tool=="adj"?6:5,0,7);cx.fillStyle=dg==1?C.bg:C.card;cx.fill();cx.lineWidth=2;cx.strokeStyle=dg==1?C.acc:C.ink;cx.stroke();}}
@@ -420,6 +479,13 @@ function draw(){
     cx.beginPath();cx.arc(R.x,R.y,6,0,7);cx.fillStyle=C.acc;cx.fill();
     cx.strokeStyle=C.acc;cx.lineWidth=1.5;cx.setLineDash([5,4]);cx.beginPath();cx.moveTo(R.x+s.n.x*o,R.y+s.n.y*o);cx.lineTo(E.x+s.n.x*o,E.y+s.n.y*o);cx.stroke();cx.setLineDash([]);
     label(fmt(dispD(e,K)),(R.x+E.x)/2+s.n.x*(o+11),(R.y+E.y)/2+s.n.y*(o+11),Math.atan2(s.d.y,s.d.x),"bold 13px system-ui",C.acc);}}
+  /* esquadro: cantos da diagonal e ângulos reais */
+  var qd=(S.diag||(sel&&sel.k=="diag"))?quad():null;
+  if(qd){var gx=0,gy=0;qd.ns.forEach(function(id){gx+=P(id).x/4;gy+=P(id).y/4;});
+    if(sel&&sel.k=="diag"){var c1=P(qd.ns[0]),c2=P(qd.ns[2]);cx.strokeStyle="#16a34a";cx.lineWidth=2;cx.setLineDash([7,5]);cx.beginPath();cx.moveTo(sx(c1.x),sy(c1.y));cx.lineTo(sx(c2.x),sy(c2.y));cx.stroke();cx.setLineDash([]);
+      [c1,c2].forEach(function(c,i){cx.beginPath();cx.arc(sx(c.x),sy(c.y),11,0,7);cx.fillStyle="#16a34a";cx.fill();cx.font="bold 12px system-ui";cx.textAlign="center";cx.textBaseline="middle";cx.fillStyle="#fff";cx.fillText(String(i+1),sx(c.x),sy(c.y)+.5);});}
+    if(S.diag)qd.ns.forEach(function(id){var p=P(id),an=angCanto(id);if(an==null||Math.abs(an-90)<0.05)return;var dx=gx-p.x,dy=gy-p.y,dl=Math.hypot(dx,dy)||1;
+      label(an.toFixed(1).replace(".",",")+"°",sx(p.x)+dx/dl*30,sy(p.y)+dy/dl*30,0,"bold 12px system-ui",Math.abs(an-90)>0.3?C.bad:C.ok);});}
   /* traço em andamento */
   if(G&&G.type=="draw"&&G.pts.length>1){
     cx.strokeStyle=C.mut;cx.lineWidth=2;cx.beginPath();G.pts.forEach(function(p,i){if(i)cx.lineTo(p.x,p.y);else cx.moveTo(p.x,p.y);});cx.stroke();
@@ -430,7 +496,7 @@ function draw(){
 }
 function status(){
   var el=document.getElementById("status"),h=document.getElementById("hint");
-  h.style.display=S.walls.length?"none":"block";
+  h.style.display=S.walls.length?"none":"block";document.getElementById("formas").style.display=S.walls.length?"none":"flex";
   if(!S.walls.length){el.style.display="none";return;}
   var cs=comps(),fech=cs.length==1&&cs[0].closed,med=S.walls.filter(function(w){return w.m!=null;}).length,nb=S.walls.filter(bad).length;
   el.style.display="block";
@@ -515,12 +581,16 @@ function sheet(){
   if(!sel){EV.edit=false;el.style.display="none";el.innerHTML="";return;}
   /* na vista de frente o painel só abre no botão Medidas, para não cobrir a parede */
   if(EV.on&&sel.k!="w"&&!EV.edit){el.style.display="none";el.innerHTML="";return;}
+  if(sel.k=="diag"){var q=quad(),hd='<div class="hd"><span>📐 Esquadro (diagonal)</span><button class="x" data-act="fechar">✕</button></div>';
+    if(!q)hd+='<p class="mut">A diagonal funciona com o ambiente fechado de 4 paredes.</p>';
+    else hd+='<p class="mut">Meça de canto a canto: do canto <b style="color:#16a34a">1</b> ao canto <b style="color:#16a34a">2</b>, marcados em verde na planta.</p><label>Diagonal (mm)<input id="fm" data-e="diag" inputmode="decimal" enterkeyhint="done" value="'+(S.diag?fmt(S.diag):"")+'" placeholder="no esquadro daria '+fmt(q.esp)+'"></label>'+(S.diagMsg?'<div class="msg">'+S.diagMsg+'</div>':'');
+    el.innerHTML=hd;el.style.display="block";if(q&&!LZ.on&&!S.diag){var fd=document.getElementById("fm");setTimeout(function(){fd.focus();},50);}return;}
   var h="",foc=sel.focus;delete sel.focus;
   if(sel.k=="w"){var w=W(sel.id),L=wl(w);
     h='<div class="hd"><span>Parede</span><button class="x" data-act="fechar">✕</button></div>';
     h+='<label>Medida real (mm)<input id="fm" data-e="m" inputmode="decimal" enterkeyhint="done" value="'+(w.m!=null?fmt(w.m):"")+'" placeholder="no desenho: '+fmt(L)+'"></label>';
     if(bad(w))h+='<div class="msg bad">No desenho ela está com '+fmt(L)+' mm: essa medida não fecha com as outras. <button class="btn sec sm" data-act="ajusta">Ajustar desenho</button></div>';
-    h+='<div class="row"><button class="btn sm" data-act="frente">👁 Ver de frente (pôr pontos)</button></div>';
+    h+='<div class="row"><button class="btn sm" data-act="frente">👁 Ver de frente (pôr pontos)</button>'+(quad()?'<button class="btn sec sm" data-act="diag">📐 Esquadro</button>':'')+'</div>';
     h+='<div class="row"><button class="btn sec sm" data-act="quina">Criar quina no meio</button><button class="btn del sm" data-act="apaga">Apagar parede</button></div>';
   }else{var f=findEl(sel.id),e=f.o;
     if(f.k=="v"){
@@ -555,6 +625,7 @@ sh.addEventListener("focusin",function(e){var f=e.target.dataset&&e.target.datas
 sh.addEventListener("keydown",function(e){if(e.key=="Enter")e.target.blur();});
 sh.addEventListener("change",function(e){
   var t=e.target,f=t.dataset.e;if(!f||!sel)return;snap();
+  if(sel.k=="diag"){if(t.value.trim()===""){S.diag=null;S.diagMsg="";}else diagApply(mmIn(t.value));after();return;}
   if(sel.k=="w"){var w=W(sel.id);
     if(t.value.trim()===""){w.m=null;}
     else{var L=mmIn(t.value);if(L>0&&!setLen(w,L))toast("Essa medida não fecha com as outras: confira a parede em vermelho.");}
@@ -571,6 +642,7 @@ sh.addEventListener("change",function(e){
 sh.addEventListener("click",function(e){
   var b=e.target.closest("[data-act]");if(!b||!sel)return;var a=b.dataset.act;
   if(a=="fechar"){sel=null;after();return;}
+  if(a=="diag"){sel={k:"diag"};after();return;}
   if(a=="frente"){var wid=sel.k=="w"?sel.id:findEl(sel.id).o.w;abreParede(wid,sel.k!="w");return;}
   snap();
   if(sel.k=="w"){var w=W(sel.id);
@@ -607,47 +679,119 @@ document.getElementById("tit").onclick=function(){
   '<div class="card mut"><b>Como usar</b><br>✏️ <b>Desenhar</b>: risque as paredes; o traço vira reta e trava em 90° e 45°. Terminar perto do ponto de partida fecha o ambiente.<br>'+
   '👆 Toque numa parede para digitar a medida real; o desenho se ajusta.<br>✋ <b>Ajustar</b>: arraste cantos e paredes; dois toques numa parede criam uma quina.<br>'+
   '👁 Com 🚪 🪟 📍 ou 🏛️ escolhido, toque numa parede: ela abre <b>de frente</b>. Toque onde fica cada coisa e arraste para ajustar distância e altura. ◀ ▶ passa para a parede do lado; <b>✔ Pronto</b> volta para a planta.<br>'+
-  '🚪🪟📍 Na planta também dá para Para mudar de lugar, segure em cima e arraste, até para outra parede; a distância é medida do canto marcado em azul (⇄ troca o canto).<br>'+
+  '🚪🪟📍 Na planta também dá para mudar de lugar: segure em cima e arraste, até para outra parede; a distância é medida do canto marcado em azul (⇄ troca o canto).<br>'+
+  '📏 Na parede de frente, com a trena ligada: sem nada marcado ela mede a parede; com um ponto marcado mede a distância do canto azul e depois a altura.<br>'+
+  '🧲 Ao arrastar, o item gruda no meio da parede e alinhado com os outros (linha verde). 300 · 1100 · 1200 · 2200 põem a altura num toque; ⧉ Copiar faz outro 300 mm ao lado.<br>'+
+  '📷 Na parede de frente, toque em 📷 para tirar ou escolher a foto. Ela vai junto ao Enviar e sai no PDF.<br>'+
+  '📐 Ambiente de 4 paredes: toque numa parede > Esquadro e meça a diagonal.<br>'+
   'Com caneta, o dedo só move a folha. Dois dedos dão zoom.</div>';
+  /* ambientes guardados no celular */
+  var ls=levs().filter(function(o){return o.uid!=S.uid&&o.walls&&o.walls.length;}),ah='<div class="card"><b>Ambientes guardados</b><div class="row" style="margin:6px 0"><span>✔ <b>'+esc(S.ambiente||"Ambiente")+'</b>'+(S.cliente?' · '+esc(S.cliente):'')+' <span class="mut">(aberto)</span></span></div>';
+  ls.forEach(function(o){ah+='<div class="row" style="align-items:center;margin:4px 0"><span style="flex:1">'+esc(o.ambiente||"Ambiente")+(o.cliente?' · '+esc(o.cliente):'')+' <span class="mut">'+(o.t?new Date(o.t).toLocaleDateString():'')+'</span></span><button class="btn sec sm" data-lev="abre" data-uid="'+o.uid+'">Abrir</button><button class="btn del sm" data-lev="del" data-uid="'+o.uid+'">🗑</button></div>';});
+  ah+='<div class="row"><button class="btn sm" data-lev="novo">➕ Outro ambiente deste cliente</button><button class="btn sec sm" data-lev="novo0">➕ Cliente novo</button></div></div>';
+  ah+='<div class="card"><label style="display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" id="cbBig" style="width:24px;height:24px;margin:0"'+(document.body.classList.contains("big")?" checked":"")+'> Botões grandes (modo obra)</label></div>';
+  md.insertAdjacentHTML("beforeend",ah);
   md.style.display="block";
 };
+md.addEventListener("click",function(e){var b=e.target.closest("[data-lev]");if(!b)return;var a=b.dataset.lev;
+  if(a=="abre")abrirLev(b.dataset.uid);
+  else if(a=="novo"){fechaModal();novoAmbiente(true);}
+  else if(a=="novo0"){fechaModal();novoAmbiente(false);}
+  else if(a=="del"){if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Apagar?";return;}apagaLev(b.dataset.uid);b.closest(".row").remove();toast("Ambiente apagado.");}});
+md.addEventListener("change",function(e){if(e.target.id!="cbBig")return;document.body.classList.toggle("big",e.target.checked);try{localStorage.setItem("medidas_big",e.target.checked?"1":"");}catch(_){}resize();if(EV.on)evResize();});
+/* ---------- vários ambientes: cada levantamento fica guardado no celular (lev_<uid>) ---------- */
+function levs(){var out=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("lev_")==0){try{out.push(JSON.parse(localStorage.getItem(k)));}catch(e){}}}
+  return out.filter(function(o){return o&&o.uid;}).sort(function(a,b){return(b.t||0)-(a.t||0);});}
+function mesmoCliente(){var c=(S.cliente||"").trim().toLowerCase();if(!c)return[S];var ls=levs().filter(function(o){return o.uid!=S.uid&&(o.cliente||"").trim().toLowerCase()==c&&o.walls&&o.walls.length;});
+  return[S].concat(ls.reverse());}
+function abrirLev(uid){var sv=localStorage.getItem("lev_"+uid);if(!sv)return;save();S=Object.assign(novo(),JSON.parse(sv));if(!S.uid)S.uid=uid;
+  hist=[];fut=[];sel=null;if(EV.on){EV.on=false;document.getElementById("elev").style.display="none";}fechaModal();after();fit();carregaFotos();toast("Aberto: "+(S.ambiente||"Ambiente"));}
+function novoAmbiente(mesmo){save();var n=mesmoCliente().length;var keep=mesmo?{cliente:S.cliente,peDireito:S.peDireito,espessura:S.espessura,pdOk:S.pdOk,ambiente:"Ambiente "+(n+1)}:{peDireito:S.peDireito,espessura:S.espessura,ambiente:"Cozinha"};
+  S=Object.assign(novo(),keep);hist=[];fut=[];sel=null;if(EV.on){EV.on=false;document.getElementById("elev").style.display="none";}after();fit();carregaFotos();
+  document.getElementById("tit").onclick();toast(mesmo?"Ambiente novo do mesmo cliente: dê o nome dele.":"Levantamento novo. O anterior ficou guardado.");}
+function apagaLev(uid){localStorage.removeItem("lev_"+uid);fotosDe(uid).then(function(fs){fs.forEach(function(f){fotoDel(f.id);});});}
+
+/* ---------- exportar: conferência + enviar (com as fotos) ---------- */
+function conferencia(){
+  var out=[],cs=comps(),fech=cs.length==1&&cs[0].closed,seq=evSeq();
+  if(!S.walls.length)return[{t:"Nenhuma parede desenhada ainda.",c:"bad"}];
+  if(!fech)out.push({t:"O ambiente está aberto (tudo bem se for só 1, 2 ou 3 paredes).",c:"mut"});
+  seq.forEach(function(id,i){var w=W(id);if(w.m==null)out.push({t:"Parede "+(i+1)+" sem medida: vai a medida do desenho.",c:"bad",go:"w:"+id});else if(bad(w))out.push({t:"Parede "+(i+1)+": a medida não confere com as outras.",c:"bad",go:"w:"+id});});
+  if(!S.pdOk)out.push({t:"Confira o pé-direito: está "+fmt(S.peDireito)+" mm.",c:"bad",go:"dados"});
+  if(quad()&&!S.diag)out.push({t:"Dica: meça a diagonal para conferir o esquadro.",c:"mut",go:"diag"});
+  var sf=seq.filter(function(id){return!FT.some(function(f){return f.w==id;});});
+  if(sf.length)out.push({t:"Sem foto: parede"+(sf.length>1?"s ":" ")+sf.map(function(id){return seq.indexOf(id)+1;}).join(", ")+".",c:"mut",go:"foto:"+sf[0]});
+  return out;
+}
 document.getElementById("bExp").onclick=function(){
-  var J=jsonOut(),t=JSON.stringify(J,null,1),cs=comps(),fech=cs.length==1&&cs[0].closed,nb=S.walls.filter(bad).length,sm=S.walls.filter(function(w){return w.m==null;}).length;
-  var h='<div class="hd"><span>Exportar</span><button class="x" data-act="x">✕</button></div><div class="card"><p>'+S.walls.length+" paredes · "+S.vaos.length+" vãos · "+S.pontos.length+" pontos</p>";
-  if(!fech&&S.walls.length)h+='<div class="msg bad">Atenção: o ambiente está aberto.</div>';
-  if(sm)h+='<div class="msg bad">'+sm+" parede(s) sem medida: vai a medida do desenho.</div>";
-  if(nb)h+='<div class="msg bad">'+nb+" parede(s) com medida que não confere com o desenho.</div>";
-  h+='<button class="btn" style="width:100%;font-size:17px;padding:15px" data-act="dl">📤 Enviar arquivo</button><div class="msg" id="st"></div></div>';
-  h+='<div class="card mut"><b>Como mandar para o computador</b><br>1. Toque em <b>Enviar arquivo</b>.<br>2. Na lista de aplicativos escolha <b>OneDrive</b> e a pasta <b>Levantamentos</b> (vai direto para o computador), ou <b>WhatsApp</b> e mande para o escritório.<br>&nbsp;&nbsp;&nbsp;Se ele só salvar o arquivo: no WhatsApp toque em 📎 &gt; <b>Documento</b> e escolha <b>'+esc(nomeArq())+'</b>.<br>3. Se foi pelo WhatsApp: no computador, clique no arquivo para baixar.<br>4. No SketchUp, clique no botão azul <b>Importar levantamento</b>: ele pega sozinho o último levantamento (pasta Levantamentos do OneDrive ou Downloads).</div>';
+  var J=jsonOut(),t=JSON.stringify(J,null,1),cf=conferencia(),mc=mesmoCliente();
+  var h='<div class="hd"><span>Exportar</span><button class="x" data-act="x">✕</button></div><div class="card"><p><b>'+esc(S.ambiente||"Ambiente")+'</b>'+(S.cliente?' · '+esc(S.cliente):'')+'<br><span class="mut">'+S.walls.length+" paredes · "+S.vaos.length+" vãos · "+S.pontos.length+" pontos · "+S.objs.length+" objetos · "+FT.length+" fotos</span></p>";
+  h+='<b style="font-size:14px">Conferência</b>';
+  h+=cf.filter(function(x){return x.c=="bad";}).length?"":'<div class="msg ok">✔ Medidas conferidas.</div>';
+  cf.forEach(function(x){h+=x.go?'<button class="msg '+x.c+'" data-go="'+x.go+'" style="display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px">'+esc(x.t)+' <b style="float:right">›</b></button>':'<div class="msg '+x.c+'">'+esc(x.t)+'</div>';});
+  h+='<button class="btn" style="width:100%;font-size:17px;padding:15px;margin-top:8px" data-act="dl">📤 Enviar este ambiente</button>';
+  if(mc.length>1)h+='<button class="btn sec" style="width:100%;margin-top:8px" data-act="dlall">📤 Enviar os '+mc.length+' ambientes de '+esc(S.cliente)+'</button>';
+  h+='<button class="btn sec" style="width:100%;margin-top:8px" data-act="pdf">📄 PDF do levantamento</button><div class="msg" id="st"></div></div>';
+  h+='<div class="card mut"><b>Como mandar para o computador</b><br>1. Toque em <b>Enviar</b>. As fotos das paredes vão junto.<br>2. Na lista de aplicativos escolha <b>OneDrive</b> e a pasta <b>Levantamentos</b> (vai direto para o computador), ou <b>WhatsApp</b> e mande para o escritório.<br>3. Se foi pelo WhatsApp: no computador, clique nos arquivos para baixar.<br>4. No SketchUp, clique no botão azul <b>Importar levantamento</b>: ele pega sozinho o último levantamento (pasta Levantamentos do OneDrive ou Downloads).</div>';
   h+='<details class="card"><summary class="mut">Ver o texto do levantamento (avançado)</summary><button class="btn sec sm" style="margin-top:8px" data-act="cp">Copiar texto</button><textarea id="ta" readonly>'+esc(t)+'</textarea></details>';
-  h+='<button class="btn del" data-act="clr">Novo levantamento (apaga tudo)</button>';
+  h+='<button class="btn sec" data-act="clr">➕ Novo levantamento (o atual fica guardado)</button>';
   md.innerHTML=h;md.style.display="block";
 };
-md.addEventListener("change",function(e){var t=e.target;if(!t.dataset.f)return;S[t.dataset.f]=t.hasAttribute("data-num")?mmIn(t.value):t.value;after();});
+md.addEventListener("change",function(e){var t=e.target;if(!t.dataset.f)return;S[t.dataset.f]=t.hasAttribute("data-num")?mmIn(t.value):t.value;if(t.dataset.f=="peDireito")S.pdOk=true;after();});
 md.addEventListener("click",function(e){
+  var g=e.target.closest("[data-go]");
+  if(g){var v=g.dataset.go;fechaModal();
+    if(v.indexOf("w:")==0){sel={k:"w",id:v.slice(2),focus:1};after();}
+    else if(v=="dados")document.getElementById("tit").onclick();
+    else if(v=="diag"){sel={k:"diag"};after();}
+    else if(v.indexOf("foto:")==0){abreParede(v.slice(5),false);toast("Toque em 📷 para tirar a foto desta parede.");}
+    return;}
   var b=e.target.closest("[data-act]");if(!b)return;var a=b.dataset.act,st=document.getElementById("st");
   if(a=="x")fechaModal();
   else if(a=="cp"){var ta=document.getElementById("ta");ta.select();
     try{navigator.clipboard.writeText(ta.value).then(function(){st.textContent="Copiado ✔";},function(){st.textContent="Texto selecionado: use Copiar do teclado.";});}
     catch(er){try{document.execCommand("copy");st.textContent="Copiado ✔";}catch(e2){st.textContent="Texto selecionado: use Copiar do teclado.";}}}
-  else if(a=="dl")baixar(st);
-  else if(a=="clr"){if(b.dataset.sure){snap();var keep={cliente:"",ambiente:"Ambiente",peDireito:S.peDireito,espessura:S.espessura};S=Object.assign(novo(),keep);sel=null;fechaModal();after();fit();toast("Levantamento novo. Dá para voltar com ↶.");}else{b.dataset.sure="1";b.textContent="Toque de novo para apagar tudo";}}
+  else if(a=="dl")baixar(st,[S]);
+  else if(a=="dlall")baixar(st,mesmoCliente());
+  else if(a=="dl2")compartilha(st,PEND);
+  else if(a=="pdf")fazPDF(st);
+  else if(a=="clr"){fechaModal();novoAmbiente(false);}
 });
 
 /* baixar: dentro do chat usa a permissão "downloads"; fora dele (arquivo ou site próprio) baixa direto */
 var DL=null;try{if(window.claude&&claude.use)claude.use("downloads").then(function(d){DL=d;},function(){});}catch(e){}
-function nomeArq(){var b=[S.ambiente||"ambiente",S.cliente].filter(Boolean).join(" ");try{b=b.normalize("NFD").replace(/[̀-ͯ]/g,"");}catch(e){}return"levantamento-"+b.replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-|-$/g,"")+".json";}
-function baixar(st){
-  var txt=JSON.stringify(jsonOut()),nome=nomeArq();
+function limpaNome(b){try{b=b.normalize("NFD").replace(/[̀-ͯ]/g,"");}catch(e){}return b.replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-|-$/g,"");}
+function nomeArq(){return"levantamento-"+limpaNome([S.ambiente||"ambiente",S.cliente].filter(Boolean).join(" "))+".json";}
+/* monta o arquivo (um ambiente, ou todos do cliente num arquivo só) e as fotos com nome de parede */
+function montaPacote(lista){
+  var keep=S,ambs=[];
+  lista.forEach(function(L){S=L;ambs.push({J:jsonOut(),seq:evSeq(),uid:L.uid,base:nomeArq().replace(/\.json$/,"")});});S=keep;
+  return Promise.all(ambs.map(function(a){return fotosDe(a.uid);})).then(function(fs){
+    var files=[];
+    ambs.forEach(function(a,i){var cont={};a.J.fotos=[];fs[i].forEach(function(f){var n=a.seq.indexOf(f.w)+1;if(n<1)return;cont[n]=(cont[n]||0)+1;
+      var nm=a.base+"-parede"+n+"-"+cont[n]+".jpg";a.J.fotos.push({parede:n,arquivo:nm});try{files.push(new File([f.blob],nm,{type:"image/jpeg"}));}catch(e){}});});
+    var json=lista.length==1?ambs[0].J:{versao:2,unidade:"mm",cliente:keep.cliente,ambientes:ambs.map(function(a){return a.J;})};
+    var nome=lista.length==1?ambs[0].base+".json":"levantamento-"+limpaNome(keep.cliente||"cliente")+"-todos.json";
+    return{txt:JSON.stringify(json),nome:nome,fotos:files};});
+}
+var PEND=null;
+function baixar(st,lista){st.textContent="Preparando...";montaPacote(lista).then(function(p){PEND=p;compartilha(st,p);},function(){st.textContent="Não deu para preparar o arquivo.";});}
+function compartilha(st,p){
+  var txt=p.txt,nome=p.nome;
   function salvar(){
     if(DL){DL.save({filename:nome,data:txt}).then(function(){st.textContent="Arquivo pronto ✔ ("+nome+"). Agora mande pelo WhatsApp: 📎 > Documento.";},function(er){var c=er&&er.code;
       st.textContent=c=="declined"?"Cancelado.":c=="rate_limited"?"Espere um instante e toque de novo.":c=="host_unavailable"?"O app do Claude não salva arquivos aqui: abra o link no Chrome ou no Safari.":"Não deu para salvar o arquivo aqui.";});return;}
-    try{var bl=new Blob([txt],{type:"application/json"}),l=document.createElement("a");l.href=URL.createObjectURL(bl);l.download=nome;document.body.appendChild(l);l.click();l.remove();st.textContent="Arquivo salvo em Downloads ("+nome+"). Agora mande pelo WhatsApp: 📎 > Documento.";}
+    try{var arqs=[new Blob([txt],{type:"application/json"})].concat(p.fotos),nomes=[nome].concat(p.fotos.map(function(f){return f.name;}));
+      arqs.forEach(function(bl,i){setTimeout(function(){var l=document.createElement("a");l.href=URL.createObjectURL(bl);l.download=nomes[i];document.body.appendChild(l);l.click();l.remove();},i*400);});
+      st.textContent="Salvo em Downloads ("+nome+(p.fotos.length?" e "+p.fotos.length+" fotos":"")+"). Agora mande pelo WhatsApp: 📎 > Documento.";}
     catch(er){st.textContent="Não deu para salvar o arquivo aqui.";}
   }
-  /* onde o aparelho deixa, abre direto a lista de apps (WhatsApp) com o arquivo */
-  var fs=[];try{fs=[new File([txt],nome,{type:"application/json"}),new File([txt],nome.replace(/\.json$/,".txt"),{type:"text/plain"})];}catch(e){}
-  for(var k=0;k<fs.length;k++){try{if(navigator.canShare&&navigator.canShare({files:[fs[k]]})){navigator.share({files:[fs[k]],title:nome}).then(function(){st.textContent="Enviado ✔";},function(er){if(er&&er.name=="AbortError")st.textContent="Cancelado.";else salvar();});return;}}catch(e){}}
+  /* onde o aparelho deixa, abre direto a lista de apps (WhatsApp, OneDrive) com o arquivo e as fotos */
+  var J=null,T=null;try{J=new File([txt],nome,{type:"application/json"});T=new File([txt],nome.replace(/\.json$/,".txt"),{type:"text/plain"});}catch(e){}
+  var tent=[];if(J){tent.push([J].concat(p.fotos),[T].concat(p.fotos));if(p.fotos.length)tent.push([J],[T]);}
+  for(var k=0;k<tent.length;k++){try{if(navigator.canShare&&navigator.canShare({files:tent[k]})){var fz=tent[k].length-1;
+    navigator.share({files:tent[k],title:nome}).then(function(){st.textContent="Enviado ✔"+(fz?" (com "+fz+" fotos)":"");},function(er){
+      if(er&&er.name=="AbortError")st.textContent="Cancelado.";else if(er&&er.name=="NotAllowedError")st.innerHTML='<button class="btn" data-act="dl2">📤 Toque aqui para enviar</button>';else salvar();});return;}}catch(e){}}
   salvar();
 }
 /* paredes numeradas em ordem; TODAS as medidas em milímetro (unidade:"mm"), y para cima */
@@ -749,9 +893,9 @@ function lzValor(e){
 }
 /* põe a medida no campo certo: parede = medida real e já passa para a próxima; porta/ponto = campo tocado por último */
 function lzUsa(mmv){
-  if(EV.on&&sel&&sel.k!="w"&&!EV.edit){EV.edit=true;sheet();}
+  if(EV.on&&evLaser(mmv))return;
   if(!sel){toast("📏 "+mmv+" mm. Toque numa parede (ou porta/ponto) e meça de novo.");return;}
-  var f=(LZ.campo&&LZ.campo.id==sel.id)?LZ.campo.e:(sel.k=="w"?"m":"dist");
+  var f=(LZ.campo&&LZ.campo.id==sel.id)?LZ.campo.e:(sel.k=="w"?"m":sel.k=="diag"?"diag":"dist");
   var inp=document.querySelector('#sheet [data-e="'+f+'"]');if(!inp||inp.tagName!="INPUT"||f=="obs")return;
   inp.value=String(mmv);inp.dispatchEvent(new Event("change",{bubbles:true}));
   if(sel&&sel.k=="w"){var w=W(sel.id),seq=[];comps().forEach(function(c){c.ws.forEach(function(x){seq.push(x.w);});});
@@ -773,7 +917,7 @@ function abreParede(id,keep){
   document.getElementById("elev").style.display="flex";evResize();evFit();after();
 }
 function fechaParede(){EV.on=false;EV.edit=false;EV.G=null;document.getElementById("elev").style.display="none";sel=null;after();}
-function evUpd(){if(!EV.on)return;var w=W(EV.w);if(!w){EV.on=false;document.getElementById("elev").style.display="none";return;}EV.flip=evFlip(w);evTit();edraw();evInfo();}
+function evUpd(){if(!EV.on)return;var w=W(EV.w);if(!w){EV.on=false;document.getElementById("elev").style.display="none";return;}EV.flip=evFlip(w);evTit();evFotos();edraw();evInfo();}
 function evResize(){if(!EV.on)return;var r=ev.getBoundingClientRect(),dpr=window.devicePixelRatio||1;if(!r.width)return;EW=r.width;EH=r.height;ev.width=Math.round(EW*dpr);ev.height=Math.round(EH*dpr);ec.setTransform(dpr,0,0,dpr,0,0);edraw();}
 function evFit(){var w=W(EV.w);if(!w||!EW)return;EV.flip=evFlip(w);var L=wl(w),H=S.peDireito,ml=40,mr=16,mt=22,mb=44;
   EV.z=Math.min((EW-ml-mr)/Math.max(L,20),(EH-mt-mb)/Math.max(H,20));EV.ox=ml+(EW-ml-mr-L*EV.z)/2;EV.oy=EH-mb-(EH-mt-mb-H*EV.z)/2;edraw();}
@@ -781,7 +925,7 @@ function evVizinho(dir){var w=W(EV.w);if(!w)return null;var nd=(dir>0)!=EV.flip?
 function evVai(dir){var o=evVizinho(dir);if(!o){toast("Não tem parede desse lado.");return;}EV.w=o.id;sel=null;EV.edit=false;EV.flip=evFlip(o);evFit();after();}
 function evSeq(){var s=[];comps().forEach(function(c){c.ws.forEach(function(x){s.push(x.w.id);});});return s;}
 function evTit(){var w=W(EV.w),i=evSeq().indexOf(EV.w);
-  document.getElementById("evTit").textContent="Parede "+(i+1)+" · "+fmt(w.m!=null?w.m:wl(w))+" mm";
+  document.getElementById("evTit").textContent="Parede "+(i+1)+" · "+fmt(w.m!=null?w.m:wl(w));
   document.getElementById("evPrev").disabled=!evVizinho(-1);document.getElementById("evNext").disabled=!evVizinho(1);}
 function pedraDe(o){return S.objs.filter(function(q){return q.tipo=="pedra"&&q.w==o.w&&o.d>=q.d&&o.d<=q.d+q.larg;})[0];}
 /* caixa do item na parede, em cm: x da esquerda de quem olha, z do piso */
@@ -820,7 +964,7 @@ function edraw(){
   elabel("pé-direito "+fmt(pd),X0-20,(Y0+Y1)/2,-Math.PI/2,"12px system-ui",C.mut);
   var its=evItens();
   its.forEach(function(it){var e=it.o,b=it.b,on=sel&&sel.id==e.id,x=esx(b.x0),y=esy(b.z1),ww=(b.x1-b.x0)*z,hh=(b.z1-b.z0)*z;
-    if(it.k=="p"){var cx2=esx(b.x0),cy2=esy(b.z0);ec.beginPath();ec.arc(cx2,cy2,on?13:11,0,7);ec.fillStyle=COR[e.tipo]||"#555";ec.fill();ec.lineWidth=on?3:1.2;ec.strokeStyle=on?C.acc:"#000";ec.stroke();
+    if(it.k=="p"){var cx2=esx(b.x0),cy2=esy(b.z0);ec.beginPath();ec.arc(cx2,cy2,(on?13:11)*uk(),0,7);ec.fillStyle=COR[e.tipo]||"#555";ec.fill();ec.lineWidth=on?3:1.2;ec.strokeStyle=on?C.acc:"#000";ec.stroke();
       ec.font="bold 10px system-ui";ec.textAlign="center";ec.textBaseline="middle";ec.fillStyle=e.tipo=="tomada"?"#000":"#fff";ec.fillText(TP[e.tipo]?TP[e.tipo][2]:"?",cx2,cy2+.5);
       if(!on)elabel(fmt(e.alt),cx2,cy2+21,0,"10px system-ui",C.mut);return;}
     ec.lineWidth=on?3:1.5;
@@ -839,6 +983,9 @@ function edraw(){
     var nm={pilar:"PILAR",viga:"VIGA",pedra:"PEDRA"}[T];
     if(ww>34)elabel(T=="pedra"?nm+" altura "+fmt(e.alt):nm,x+ww/2,T=="pedra"?y-12:y+hh/2,0,"bold 11px system-ui",on?C.acc:C.ink);
   });
+  /* linhas do ímã (verde) */
+  (EV.guides||[]).forEach(function(g){ec.strokeStyle="#16a34a";ec.lineWidth=1.5;ec.setLineDash([6,4]);ec.beginPath();
+    if(g.x!=null){ec.moveTo(esx(g.x),Y1);ec.lineTo(esx(g.x),Y0);}else{ec.moveTo(X0,esy(g.z));ec.lineTo(X1,esy(g.z));}ec.stroke();ec.setLineDash([]);});
   /* cotas do selecionado: dos DOIS cantos até ele (uma diminui e a outra aumenta ao arrastar), e a altura do piso */
   if(sel&&sel.k!="w"){var f=findEl(sel.id);if(f&&f.o.w==EV.w){var e=f.o,K=kd(f.k,e),b=ebox(e,f.k,w),refX=EV.flip?(e.ref?0:L):(e.ref?L:0);
     var xe=K=="v"?b.x0:(b.x0+b.x1)/2,xd=K=="v"?b.x1:(b.x0+b.x1)/2;
@@ -853,15 +1000,45 @@ function edraw(){
     else if(e.tipo=="viga")cotaV(xm,Y1,esy(pd-e.alt),fmt(e.alt));}}
 }
 function nomeEl(f){var e=f.o;return f.k=="p"?"📍 "+(TP[e.tipo]?TP[e.tipo][0]:"Ponto"):f.k=="v"?(e.tipo=="porta"?"🚪 Porta":"🪟 Janela"):OT[e.tipo][0];}
+var ALTS=[30,110,120,220];
 function evInfo(){
   if(!EV.on)return;var el=document.getElementById("evinfo"),t;
-  if(sel&&sel.k!="w"){var f=findEl(sel.id);if(f){var e=f.o,K=kd(f.k,e);
+  if(sel&&sel.k!="w"){var f=findEl(sel.id);if(f){var e=f.o,K=kd(f.k,e),vf=evVF({k:f.k,o:e});
     var bb=ebox(e,f.k,W(EV.w)),Lw=wl(W(EV.w)),de=K=="v"?bb.x0:(bb.x0+bb.x1)/2,dd=K=="v"?Lw-bb.x1:Lw-(bb.x0+bb.x1)/2;
     t='<span><b>'+esc(nomeEl(f))+'</b> · ◀ '+fmt(de)+' | '+fmt(dd)+' ▶';
     if(f.k=="p")t+=' · altura '+fmt(e.alt);else if(e.tipo=="janela")t+=' · peitoril '+fmt(e.peit);else if(e.tipo=="pedra")t+=' · altura '+fmt(e.alt);else if(e.tipo=="viga")t+=' · desce '+fmt(e.alt);
-    el.innerHTML=t+'</span><button class="btn sec sm" data-ev="ed">✏️ Medidas</button>';return;}}
+    t+='</span>';
+    if(LZ.on)t+='<button class="lzs" data-ev="lz">📏 trena mede: '+(EV.lz=="alt"&&vf?(vf=="peit"?"peitoril":"altura"):"distância")+'</button>';
+    if(f.k=="p"){ALTS.forEach(function(a){t+='<button class="hq" data-ev="h" data-v="'+a+'">'+fmt(a)+'</button>';});t+='<button class="hq" data-ev="copia">⧉ Copiar</button>';}
+    t+='<button class="hq" data-ev="ref" title="Medir do outro canto">⇄ canto</button><button class="btn sec sm" data-ev="ed">✏️ Medidas</button>';
+    el.innerHTML=t;return;}}
   var nt=tool=="ponto"?(TP[ptype]||["Ponto"])[0]:tool=="obj"?OT[otype][0]:tool=="porta"?"Porta":tool=="janela"?"Janela":"";
-  el.innerHTML='<span class="mut">'+(nt?'Toque na parede onde fica: <b>'+esc(nt)+'</b>. Depois arraste para ajustar.':'Arraste o que está na parede para mudar de lugar. Para pôr mais, escolha 📍 Ponto ou 🏛️ Mais embaixo.')+'</span>';
+  el.innerHTML='<span class="mut">'+(nt?'Toque na parede onde fica: <b>'+esc(nt)+'</b>. Depois arraste para ajustar.':'Arraste o que está na parede para mudar de lugar. Para pôr mais, escolha 📍 Ponto ou 🏛️ Mais embaixo.')+(LZ.on?' 📏 Sem nada marcado, a trena mede a parede.':'')+'</span>';
+}
+/* trena na vista de frente: sem nada marcado mede a parede; com item marcado mede a distância do canto azul e depois a altura */
+function evLaser(mmv){
+  var v=mmv/10,w=W(EV.w);if(!w)return false;
+  if(!sel||sel.k=="w"){snap();if(!setLen(w,v)){toast("Essa medida não fecha com as outras: confira na planta.");}else toast("✔ Parede: "+mmv+" mm");after();evFit();return true;}
+  if(EV.edit)return false;
+  var f=findEl(sel.id);if(!f)return false;var e=f.o,K=kd(f.k,e),vf=evVF({k:f.k,o:e}),L=wl(w);snap();
+  if(EV.lz!="alt"||!vf){setDispD(e,K,v);
+    if(K=="v")e.d=clamp(e.d,0,Math.max(0,L-e.larg));else e.d=clamp(e.d,0,L);
+    EV.lz=vf?"alt":null;toast(vf?"✔ Distância "+mmv+". Agora mire do piso e meça a "+(vf=="peit"?"altura do peitoril.":"altura."):"✔ Distância "+mmv);}
+  else{e[vf]=clamp(v,0,S.peDireito);EV.lz=null;toast("✔ Altura "+mmv+". Toque no próximo item.");}
+  after();return true;
+}
+/* ímã: ao arrastar, gruda no meio da parede, alinhado com outro item ou na mesma altura */
+function evSnap(G2,o,k){
+  var w=W(EV.w),L=wl(w),th=9/EV.z,K=kd(k,o),b=ebox(o,k,w),xs=[L/2],zs=[],my=[],best=null;
+  evItens().forEach(function(it){if(it.o===o||G2.kids.some(function(c){return c.o===it.o;}))return;var q=it.b;
+    if(it.k=="p"){xs.push(q.x0);zs.push(q.z0);}else{xs.push(q.x0,q.x1,(q.x0+q.x1)/2);if(it.k=="v"){zs.push(q.z0,q.z1);}}});
+  if(K=="v")my=[b.x0,b.x1,(b.x0+b.x1)/2];else my=[(b.x0+b.x1)/2];
+  my.forEach(function(m){xs.forEach(function(c){var dx=c-m;if(Math.abs(dx)<th&&(!best||Math.abs(dx)<Math.abs(best.dx)))best={dx:dx,x:c};});});
+  EV.guides=[];
+  if(best){var du=EV.flip?-best.dx:best.dx,nd=o.d+du,lo=K=="v"?0:(k=="o"?o.larg/2:0),hi=K=="v"?L-o.larg:(k=="o"?L-o.larg/2:L);
+    if(nd>=lo-0.01&&nd<=hi+0.01){o.d=nd;G2.kids.forEach(function(c){c.o.d=c.d0+(o.d-G2.d0);});EV.guides.push({x:best.x});}}
+  if(G2.vf){var zv=o[G2.vf],bz=null;zs.forEach(function(c){var dz=c-zv;if(Math.abs(dz)<th&&(bz==null||Math.abs(dz)<Math.abs(bz-zv)))bz=c;});
+    if(bz!=null){o[G2.vf]=bz;EV.guides.push({z:G2.vf=="alt"&&k=="p"?bz:bz});}}
 }
 /* toque na vista de frente */
 function ehit(p,r){
@@ -879,12 +1056,12 @@ ev.addEventListener("pointerdown",function(e){
   if(ids.length>=2){if(EV.G&&EV.G.snapped)after();var a=EV.ptr[ids[0]],b=EV.ptr[ids[1]];
     EV.G={type:"pinch",ids:ids.slice(0,2),d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:EV.z,X:ewx((a.x+b.x)/2),Z:ewz((a.y+b.y)/2)};return;}
   if(EV.G)return;
-  var hit=ehit(p,e.pointerType=="touch"?24:16);
+  var hit=ehit(p,(e.pointerType=="touch"?24:16)*uk());
   if(tool=="erase"){if(hit){snap();delEl(hit.o.id);after();}EV.G={type:"pan",id:e.pointerId,start:p,last:p,moved:true};return;}
   if(hit){var o=hit.o,vf=evVF(hit),kids=[];
     if(hit.k=="o"&&o.tipo=="pedra")S.objs.forEach(function(c){if(c.tipo=="cuba"&&pedraDe(c)===o)kids.push({o:c,d0:c.d});});
     EV.G={type:"el",id:e.pointerId,start:p,last:p,moved:false,el:hit,d0:o.d,a0:vf?o[vf]:0,vf:vf,X:ewx(p.x),Z:ewz(p.y),kids:kids};
-    if(!sel||sel.id!=o.id)EV.edit=false;sel={k:hit.k,id:o.id};sheet();edraw();evInfo();return;}
+    if(!sel||sel.id!=o.id){EV.edit=false;EV.lz=null;}sel={k:hit.k,id:o.id};sheet();edraw();evInfo();return;}
   EV.G={type:/^(porta|janela|ponto|obj)$/.test(tool)?"place":"pan",id:e.pointerId,start:p,last:p,moved:false};
 });
 ev.addEventListener("pointermove",function(e){
@@ -901,18 +1078,19 @@ ev.addEventListener("pointermove",function(e){
     o.d=clamp(rr(G2.d0+du),lo,hi);
     G2.kids.forEach(function(c){c.o.d=c.d0+(o.d-G2.d0);});
     if(G2.vf)o[G2.vf]=clamp(rr(G2.a0+ewz(p.y)-G2.Z),0,Math.max(0,S.peDireito-(G2.vf=="peit"?o.alt:0)));
+    evSnap(G2,o,G2.el.k);
     evInfo();}
   G2.last=p;edraw();
 });
 function evEnd(e,cancel){
   if(!EV.ptr[e.pointerId])return;delete EV.ptr[e.pointerId];var g=EV.G;if(!g)return;
   if(g.type=="pinch"){if(g.ids.indexOf(String(e.pointerId))>=0)EV.G=null;return;}
-  if(String(g.id)!=String(e.pointerId))return;EV.G=null;
+  if(String(g.id)!=String(e.pointerId))return;EV.G=null;EV.guides=[];
   if(cancel){if(g.snapped)after();return;}
   if(g.type=="el"){after();return;}
   if(g.type=="place"&&!g.moved){var w=W(EV.w),L=wl(w),X=ewx(g.start.x),Z=ewz(g.start.y);
     if(X<-5||X>L+5||Z<-5||Z>S.peDireito+5){toast("Toque dentro da parede.");return;}
-    var u=clamp(EV.flip?L-X:X,0,L);EV.edit=false;if(placeH({w:w,t:u},clamp(Z,0,S.peDireito)))after();return;}
+    var u=clamp(EV.flip?L-X:X,0,L);EV.edit=false;EV.lz=null;if(placeH({w:w,t:u},clamp(Z,0,S.peDireito)))after();return;}
   if(!g.moved&&sel){sel=null;after();}
 }
 ev.addEventListener("pointerup",function(e){evEnd(e,false);});
@@ -923,16 +1101,87 @@ document.getElementById("evPrev").onclick=function(){evVai(-1);};
 document.getElementById("evNext").onclick=function(){evVai(1);};
 document.getElementById("evX").onclick=fechaParede;
 document.getElementById("evTit").onclick=function(){evFit();};
-document.getElementById("evinfo").addEventListener("click",function(e){var b=e.target.closest("[data-ev]");if(!b)return;if(b.dataset.ev=="ed"){EV.edit=true;sheet();}});
+document.getElementById("evinfo").addEventListener("click",function(e){var b=e.target.closest("[data-ev]");if(!b)return;var a=b.dataset.ev;
+  if(a=="ed"){EV.edit=true;sheet();return;}
+  var f=sel&&findEl(sel.id);if(!f)return;var o=f.o;
+  if(a=="lz"){EV.lz=EV.lz=="alt"?null:"alt";evInfo();return;}
+  snap();
+  if(a=="h")o.alt=+b.dataset.v;
+  else if(a=="ref")o.ref=o.ref?0:1;
+  else if(a=="copia"){var L=wl(W(o.w)),st=30,du=EV.flip?-st:st,nd=o.d+du;if(nd<0||nd>L)nd=o.d-du;
+    if(nd<0||nd>L){hist.pop();toast("Não cabe outro ao lado.");return;}
+    var c=JSON.parse(JSON.stringify(o));c.id="e"+(S.seq++);c.d=rr(nd);c.ref=o.ref;S.pontos.push(c);sel={k:"p",id:c.id};EV.lz=null;toast("Cópia a 300 mm. Arraste se precisar.");}
+  after();});
 document.getElementById("sub").addEventListener("click",function(){if(EV.on)evInfo();});
 if(window.ResizeObserver)new ResizeObserver(function(){evResize();}).observe(ev);else window.addEventListener("resize",evResize);
 
+/* ---------- fotos das paredes (ficam guardadas no celular, banco IndexedDB) ---------- */
+var FDB=null;
+function fdb(){if(!FDB)FDB=new Promise(function(ok,ko){var r=indexedDB.open("medidas_fotos",1);r.onupgradeneeded=function(){var s=r.result.createObjectStore("fotos",{keyPath:"id"});s.createIndex("lev","lev");};r.onsuccess=function(){ok(r.result);};r.onerror=function(){ko(r.error);};});return FDB;}
+function fotoPut(rec){return fdb().then(function(db){return new Promise(function(ok,ko){var t=db.transaction("fotos","readwrite");t.objectStore("fotos").put(rec);t.oncomplete=function(){ok();};t.onerror=function(){ko(t.error);};});});}
+function fotoDel(id){return fdb().then(function(db){return new Promise(function(ok){var t=db.transaction("fotos","readwrite");t.objectStore("fotos").delete(id);t.oncomplete=function(){ok();};t.onerror=function(){ok();};});});}
+function fotosDe(lev){return fdb().then(function(db){return new Promise(function(ok){var out=[],rq=db.transaction("fotos").objectStore("fotos").index("lev").openCursor(IDBKeyRange.only(lev));
+  rq.onsuccess=function(){var c=rq.result;if(c){out.push(c.value);c.continue();}else ok(out.sort(function(a,b){return a.t-b.t;}));};rq.onerror=function(){ok([]);};});}).catch(function(){return[];});}
+function carregaFotos(){var lev=S.uid;return fotosDe(lev).then(function(rs){if(lev!=S.uid)return;FT.forEach(function(f){URL.revokeObjectURL(f.url);});
+  FT=rs.map(function(r){return{id:r.id,w:r.w,t:r.t,blob:r.blob,url:URL.createObjectURL(r.blob)};});draw();evFotos();});}
+function numParede(id){return evSeq().indexOf(id)+1;}
+function evFotos(){if(!EV.on)return;var el=document.getElementById("evfotos"),fs=FT.filter(function(f){return f.w==EV.w;});
+  if(!fs.length){el.style.display="none";el.innerHTML="";return;}
+  el.innerHTML=fs.map(function(f){return'<img src="'+f.url+'" data-ft="'+f.id+'" alt="foto">';}).join("")+'<button data-ft="+">+ 📷</button>';el.style.display="flex";evResize();}
+function reduzFoto(file){return new Promise(function(ok,ko){var u=URL.createObjectURL(file),im=new Image();
+  im.onload=function(){var k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?ok(b):ko(new Error("foto"));},"image/jpeg",0.82);};
+  im.onerror=function(){URL.revokeObjectURL(u);ko(new Error("foto"));};im.src=u;});}
+var fotoIn=document.getElementById("fotoIn");
+function pedeFoto(){if(!EV.on)return;fotoIn.value="";fotoIn.click();}
+fotoIn.addEventListener("change",function(){var fs=Array.prototype.slice.call(fotoIn.files||[]),w=EV.w,lev=S.uid,n=0;if(!fs.length||!w)return;toast("📷 Guardando foto...");
+  fs.reduce(function(p,f){return p.then(function(){return reduzFoto(f);}).then(function(b){n++;return fotoPut({id:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),lev:lev,w:w,t:Date.now(),blob:b});});},Promise.resolve())
+    .then(function(){return carregaFotos();}).then(function(){toast("📷 "+n+(n>1?" fotos guardadas":" foto guardada")+" na parede "+numParede(w)+".");},function(){toast("Não deu para guardar a foto.");});});
+document.getElementById("evFoto").onclick=pedeFoto;
+document.getElementById("evfotos").addEventListener("click",function(e){var b=e.target.closest("[data-ft]");if(!b)return;if(b.dataset.ft=="+"){pedeFoto();return;}verFoto(b.dataset.ft);});
+function verFoto(id){var f=FT.filter(function(x){return x.id==id;})[0];if(!f)return;
+  md.innerHTML='<div class="hd"><span>📷 Parede '+numParede(f.w)+'</span><button class="x" data-ft="x">✕</button></div><img class="fotoG" src="'+f.url+'"><div class="row"><button class="btn del sm" data-ft="del" data-id="'+id+'">🗑 Apagar foto</button></div>';md.style.display="block";}
+md.addEventListener("click",function(e){var b=e.target.closest("[data-ft]");if(!b)return;var a=b.dataset.ft;
+  if(a=="x"){fechaModal();return;}
+  if(a=="del"){if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Toque de novo para apagar";return;}fotoDel(b.dataset.id).then(carregaFotos).then(fechaModal);}});
+
+/* ---------- PDF: planta, cada parede de frente com tabela e fotos (imprimir > Salvar como PDF) ---------- */
+function luz(){return{bg:"#ffffff",card:"#ffffff",ink:"#1d1d1b",mut:"#6b6a66",line:"#dcdad3",acc:"#1f5fbf",bad:"#c0392b",ok:"#1e8449",g1:"#f1f0ea",g2:"#d9d7ce"};}
+function imgPlanta(w,h){var sv={cx:cx,CW:CW,CH:CH,V:V,sel:sel,tool:tool,C:C,G:G},c=document.createElement("canvas");c.width=w*2;c.height=h*2;
+  try{cx=c.getContext("2d");cx.setTransform(2,0,0,2,0,0);CW=w;CH=h;V={z:1,ox:0,oy:0};sel=null;tool="draw";G=null;C=luz();fit();return c.toDataURL("image/png");}
+  finally{cx=sv.cx;CW=sv.CW;CH=sv.CH;V=sv.V;sel=sv.sel;tool=sv.tool;C=sv.C;G=sv.G;draw();}}
+function imgParede(id,w,h){var sv={ec:ec,EW:EW,EH:EH,on:EV.on,w:EV.w,z:EV.z,ox:EV.ox,oy:EV.oy,flip:EV.flip,guides:EV.guides,sel:sel,C:C},c=document.createElement("canvas");c.width=w*2;c.height=h*2;
+  try{ec=c.getContext("2d");ec.setTransform(2,0,0,2,0,0);EW=w;EH=h;EV.on=true;EV.w=id;EV.guides=[];sel=null;C=luz();evFit();
+    var L=wl(W(id)),rows=evItens().map(function(it){var e=it.o,b=it.b,K=kd(it.k,e),f={o:e,k:it.k},xe=K=="v"?b.x0:(b.x0+b.x1)/2,xd=K=="v"?L-b.x1:L-(b.x0+b.x1)/2,al="";
+      if(it.k=="p")al="altura "+fmt(e.alt)+(e.obs?" · "+e.obs:"");else if(it.k=="v")al=(e.peit?"peitoril "+fmt(e.peit)+" · ":"")+"altura "+fmt(e.alt);else if(e.tipo=="pedra")al="altura "+fmt(e.alt)+" · prof. "+fmt(e.prof);else if(e.tipo=="viga")al="desce "+fmt(e.alt)+" · sai "+fmt(e.prof);else if(e.tipo=="pilar")al="sai "+fmt(e.prof);else if(e.tipo=="cuba")al=CT[e.ctipo]||"";
+      return[nomeEl(f).replace(/^\S+\s/,""),fmt(xe),fmt(xd),it.k=="p"?"":fmt(e.larg),al];});
+    return{url:c.toDataURL("image/png"),rows:rows,L:L};}
+  finally{ec=sv.ec;EW=sv.EW;EH=sv.EH;EV.on=sv.on;EV.w=sv.w;EV.z=sv.z;EV.ox=sv.ox;EV.oy=sv.oy;EV.flip=sv.flip;EV.guides=sv.guides;sel=sv.sel;C=sv.C;if(EV.on)edraw();}}
+function fazPDF(st){
+  var pr=document.getElementById("print"),seq=evSeq(),hoje=new Date().toLocaleDateString();if(!seq.length){st.textContent="Desenhe as paredes primeiro.";return;}
+  var h='<div class="pg"><h1>Levantamento · '+esc(S.ambiente||"Ambiente")+'</h1><div>Cliente: <b>'+esc(S.cliente||"-")+'</b> · '+hoje+' · Pé-direito '+fmt(S.peDireito)+' mm · Parede '+fmt(S.espessura)+' mm</div>';
+  h+='<img src="'+imgPlanta(700,520)+'"><table><tr><th>Parede</th><th>Medida (mm)</th><th>Fotos</th></tr>';
+  seq.forEach(function(id,i){var w=W(id);h+='<tr><td>'+(i+1)+'</td><td>'+fmt(w.m!=null?w.m:wl(w))+(w.m==null?' (desenho)':'')+'</td><td>'+FT.filter(function(f){return f.w==id;}).length+'</td></tr>';});
+  h+='</table>'+(S.diagMsg?'<p>'+S.diagMsg.replace(/<[^>]+>/g," ")+'</p>':'')+'</div>';
+  seq.forEach(function(id,i){var r=imgParede(id,700,430),fs=FT.filter(function(f){return f.w==id;});
+    h+='<div class="pg"><h2>Parede '+(i+1)+' · '+fmt(r.L)+' mm <span style="font-weight:400">(vista de dentro do ambiente)</span></h2><img src="'+r.url+'">';
+    if(r.rows.length){h+='<table><tr><th>Item</th><th>Do canto esquerdo</th><th>Do canto direito</th><th>Largura</th><th>Outros</th></tr>';r.rows.forEach(function(x){h+='<tr><td>'+x.map(esc).join('</td><td>')+'</td></tr>';});h+='</table>';}
+    if(fs.length)h+='<div class="fts">'+fs.map(function(f){return'<img src="'+f.url+'">';}).join("")+'</div>';
+    h+='</div>';});
+  pr.innerHTML=h;st.textContent="Abrindo para salvar em PDF...";
+  var ims=Array.prototype.slice.call(pr.querySelectorAll("img"));
+  Promise.all(ims.map(function(im){return im.complete?1:new Promise(function(ok){im.onload=im.onerror=ok;});})).then(function(){
+    st.textContent="Na tela de imprimir, escolha \"Salvar como PDF\".";setTimeout(function(){window.print();},100);});
+}
+window.addEventListener("afterprint",function(){document.getElementById("print").innerHTML="";});
+
 /* ---------- início ---------- */
+try{if(localStorage.getItem("medidas_big"))document.body.classList.add("big");}catch(e){}
 cores();
 if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){cores();draw();});
 if(window.ResizeObserver)new ResizeObserver(function(){resize();}).observe(cv);else window.addEventListener("resize",resize);
 document.querySelectorAll("#tools button")[0].className="on";
-titulo();updBtns();resize();fit();sheet();
+titulo();updBtns();resize();fit();sheet();carregaFotos();
 /* site próprio: funciona sem internet depois da primeira vez (no chat isso é ignorado) */
 try{if("serviceWorker" in navigator&&location.protocol=="https:"&&window.top===window.self)navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}
 </script>
