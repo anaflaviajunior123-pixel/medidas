@@ -110,8 +110,8 @@ body.big #evinfo{font-size:15px}
 <div id="print"></div>
 <div id="toast"></div>
 <script>
-var TP={agua_fria:["Água fria",60,"AF"],agua_quente:["Água quente",60,"AQ"],esgoto:["Esgoto",10,"E"],tomada:["Tomada",30,"T"],interruptor:["Interruptor",110,"I"],luz:["Ponto de luz",240,"L"],gas:["Gás",60,"G"],outro:["Outro",100,"?"]};
-var COR={agua_fria:"#2980b9",agua_quente:"#c0392b",esgoto:"#7f8c8d",tomada:"#f1c40f",interruptor:"#e67e22",luz:"#27ae60",gas:"#8e44ad",outro:"#555"};
+var TP={agua_fria:["Água fria",60,"AF"],agua_quente:["Água quente",60,"AQ"],esgoto:["Esgoto",10,"E"],tomada:["Tomada",30,"T"],interruptor:["Interruptor",110,"I"],luz:["Ponto de luz",240,"L"],gas:["Gás",60,"G"],ar_cond:["Ar-condicionado",220,"AC"],outro:["Outro",100,"?"]};
+var COR={agua_fria:"#2980b9",agua_quente:"#c0392b",esgoto:"#7f8c8d",tomada:"#f1c40f",interruptor:"#e67e22",luz:"#27ae60",gas:"#8e44ad",ar_cond:"#16a085",outro:"#555"};var TP_OCULTO={agua_quente:1};
 var KEY="levantamento_v2",OLD="levantamento_v1";
 var TOOLS=[["draw","✏️","Desenhar"],["adj","✋","Ajustar"],["erase","🧽","Apagar"],["porta","🚪","Porta"],["janela","🪟","Janela"],["ponto","📍","Ponto"],["obj","🏛️","Mais"]];
 var OT={pilar:["🏛️ Pilar","#8d8a82"],viga:["➖ Viga","#a0522d"],pedra:["🪨 Pedra","#b8a99a"],cuba:["🚰 Cuba","#5d8fb8"]},otype="pilar";
@@ -613,7 +613,7 @@ function sheet(){
         h+='<div class="row"><label>Tipo<select data-e="ctipo">'+oc+'</select></label>'+cp("Largura","larg",e.larg)+cp("Profundidade","prof",e.prof)+'</div><div class="row">'+cp("Distância da parede","recuo",e.recuo)+'</div>';}
       h+='<div class="row"><label>Distância do canto <span class="ref"></span>'+(cu?" (centro)":"")+'<input inputmode="decimal" data-e="dist" value="'+fmt(dispD(e,kd("o",e)))+'"></label><button class="btn sec sm" data-act="ref">⇄ Outro canto</button></div>';
     }else{
-      var o="";for(var k in TP)o+='<option value="'+k+'"'+(k==e.tipo?" selected":"")+">"+TP[k][0]+"</option>";
+      var o="";for(var k in TP)if(!TP_OCULTO[k]||k==e.tipo)o+='<option value="'+k+'"'+(k==e.tipo?" selected":"")+">"+TP[k][0]+"</option>";
       h='<div class="hd"><span>📍 Ponto</span><button class="x" data-act="fechar">✕</button></div>';
       h+='<div class="row"><label>Tipo<select data-e="tipo">'+o+'</select></label><label>Altura do piso<input inputmode="decimal" data-e="alt" value="'+fmt(e.alt)+'"></label></div>';
       h+='<div class="row"><label>Distância do canto <span class="ref"></span> (centro)<input inputmode="decimal" data-e="dist" value="'+fmt(dispD(e,"p"))+'"></label><button class="btn sec sm" data-act="ref">⇄ Outro canto</button></div>';
@@ -665,7 +665,7 @@ sh.addEventListener("click",function(e){
 function setTool(t){tool=t;document.querySelectorAll("#tools button").forEach(function(b){b.className=b.dataset.t==t?"on":"";});
   var sub=document.getElementById("sub");sub.style.display=t=="ponto"||t=="obj"?"flex":"none";
   if(t=="obj")sub.innerHTML=Object.keys(OT).map(function(k){return'<button class="chip'+(k==otype?" on":"")+'" data-o="'+k+'">'+OT[k][0]+"</button>";}).join("");
-  if(t=="ponto")sub.innerHTML=Object.keys(TP).map(function(k){return'<button class="chip'+(k==ptype?" on":"")+'" data-p="'+k+'"><i style="background:'+COR[k]+'"></i>'+TP[k][0]+"</button>";}).join("");
+  if(t=="ponto")sub.innerHTML=Object.keys(TP).filter(function(k){return !TP_OCULTO[k];}).map(function(k){return'<button class="chip'+(k==ptype?" on":"")+'" data-p="'+k+'"><i style="background:'+COR[k]+'"></i>'+TP[k][0]+"</button>";}).join("");
   toast(DICA[t]);resize();if(EV.on)evInfo();}
 document.getElementById("tools").innerHTML=TOOLS.map(function(t){return'<button data-t="'+t[0]+'"><b>'+t[1]+"</b>"+t[2]+"</button>";}).join("");
 document.getElementById("tools").addEventListener("click",function(e){var b=e.target.closest("button");if(b)setTool(b.dataset.t);});
@@ -783,7 +783,7 @@ function montaPacote(lista){
     var nome=lista.length==1?ambs[0].base+".json":"levantamento-"+limpaNome(keep.cliente||"cliente")+"-todos.json";
     return{txt:JSON.stringify(json),nome:nome,fotos:files};});
 }
-var PEND=null,PK={},VERSAO="v15";
+var PEND=null,PK={},VERSAO="v16";
 function baixar(st,lista){st.textContent="Preparando...";montaPacote(lista).then(function(p){PEND=p;st.innerHTML='<button class="btn" data-act="dl2">📤 Pronto: toque aqui para enviar</button>';},function(){st.textContent="Não deu para preparar o arquivo.";});}
 function planoB(st){st.innerHTML='<div class="msg">Este celular não abriu a lista de envio com o arquivo. Escolha:</div>'+
   '<button class="btn" data-act="txt2" style="width:100%;margin-top:6px">💬 Enviar como mensagem (WhatsApp)</button>'+
