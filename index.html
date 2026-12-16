@@ -805,7 +805,7 @@ function montaPacote(lista){
     var nome=lista.length==1?ambs[0].base+".json":"levantamento-"+limpaNome(keep.cliente||"cliente")+"-todos.json";
     return{txt:JSON.stringify(json),nome:nome,fotos:files};});
 }
-var PEND=null,PK={},VERSAO="v19";
+var PEND=null,PK={},VERSAO="v20";
 function baixar(st,lista){st.textContent="Preparando...";montaPacote(lista).then(function(p){PEND=p;st.innerHTML='<button class="btn" data-act="dl2">📤 Pronto: toque aqui para enviar</button>';},function(){st.textContent="Não deu para preparar o arquivo.";});}
 function planoB(st){st.innerHTML='<div class="msg">Este celular não abriu a lista de envio com o arquivo. Escolha:</div>'+
   '<button class="btn" data-act="txt2" style="width:100%;margin-top:6px">💬 Enviar como mensagem (WhatsApp)</button>'+
@@ -1091,6 +1091,7 @@ function evInfo(){
     t+='</span>';
     if(LZ.on)t+='<button class="lzs" data-ev="lz">📏 trena mede: '+(EV.lz=="alt"&&vf?(vf=="peit"?"peitoril":"altura"):"distância")+'</button>';
     if(f.k=="p"){ALTS.forEach(function(a){t+='<button class="hq" data-ev="h" data-v="'+a+'">'+fmt(a)+'</button>';});t+='<button class="hq" data-ev="copia">⧉ Copiar</button>';}
+    if(f.k=="v"&&e.tipo=="porta")t+='<button class="hq" data-ev="lado" title="Lado da dobradiça (olhando de dentro)">Dobradiça: <b>'+(ladoPorta(e).lado=="esq"?"◀ esquerda":"direita ▶")+'</b></button><button class="hq" data-ev="abre" title="Para onde a porta abre">Abre para <b>'+(e.abre=="fora"?"fora":"dentro")+'</b></button>';
     t+='<button class="hq" data-ev="ref" title="Medir do outro canto">⇄ canto</button><button class="btn sec sm" data-ev="ed">✏️ Medidas</button>';
     el.innerHTML=t;return;}}
   var nt=tool=="ponto"?(TP[ptype]||["Ponto"])[0]:tool=="obj"?OT[otype][0]:tool=="porta"?"Porta":tool=="janela"?"Janela":"";
@@ -1189,6 +1190,8 @@ document.getElementById("evinfo").addEventListener("click",function(e){var b=e.t
   snap();
   if(a=="h")o.alt=+b.dataset.v;
   else if(a=="ref")o.ref=o.ref?0:1;
+  else if(a=="lado")o.lado=ladoPorta(o).lado=="esq"?"dir":"esq";
+  else if(a=="abre")o.abre=o.abre=="fora"?"dentro":"fora";
   else if(a=="copia"){var L=wl(W(o.w)),st=30,du=EV.flip?-st:st,nd=o.d+du;if(nd<0||nd>L)nd=o.d-du;
     if(nd<0||nd>L){hist.pop();toast("Não cabe outro ao lado.");return;}
     var c=JSON.parse(JSON.stringify(o));c.id="e"+(S.seq++);c.d=rr(nd);c.ref=o.ref;S.pontos.push(c);sel={k:"p",id:c.id};EV.lz=null;toast("Cópia a 300 mm. Arraste se precisar.");}
