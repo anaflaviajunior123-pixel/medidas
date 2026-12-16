@@ -468,9 +468,9 @@ function draw(){
     cx.lineCap="butt";cx.strokeStyle=C.bg;cx.lineWidth=wp+2;cx.beginPath();cx.moveTo(s.a.x,s.a.y);cx.lineTo(s.b.x,s.b.y);cx.stroke();
     var col=on?C.acc:(e.tipo=="porta"?"#c0392b":"#2980b9"),r=e.larg*V.z;cx.strokeStyle=col;cx.lineWidth=2;
     if(e.tipo=="porta"){
-      var LP=ladoPorta(e,IM),H=LP.hA?s.a:s.b,dd=LP.hA?s.d:{x:-s.d.x,y:-s.d.y};
-      cx.beginPath();cx.moveTo(H.x,H.y);cx.lineTo(H.x+s.n.x*r,H.y+s.n.y*r);cx.stroke();
-      var a1=Math.atan2(dd.y,dd.x),a2=Math.atan2(s.n.y,s.n.x),cr=dd.x*s.n.y-dd.y*s.n.x;
+      var LP=ladoPorta(e,IM),H=LP.hA?s.a:s.b,dd=LP.hA?s.d:{x:-s.d.x,y:-s.d.y},N=e.abre=="fora"?{x:-s.n.x,y:-s.n.y}:s.n;
+      cx.beginPath();cx.moveTo(H.x,H.y);cx.lineTo(H.x+N.x*r,H.y+N.y*r);cx.stroke();
+      var a1=Math.atan2(dd.y,dd.x),a2=Math.atan2(N.y,N.x),cr=dd.x*N.y-dd.y*N.x;
       cx.setLineDash([4,4]);cx.beginPath();cx.arc(H.x,H.y,r,a1,a2,cr<0);cx.stroke();cx.setLineDash([]);
       cx.lineWidth=3;cx.beginPath();cx.moveTo(s.a.x-s.n.x*wp/2,s.a.y-s.n.y*wp/2);cx.lineTo(s.a.x+s.n.x*wp/2,s.a.y+s.n.y*wp/2);cx.moveTo(s.b.x-s.n.x*wp/2,s.b.y-s.n.y*wp/2);cx.lineTo(s.b.x+s.n.x*wp/2,s.b.y+s.n.y*wp/2);cx.stroke();
     }else{
@@ -619,7 +619,7 @@ function sheet(){
       h+='<div class="row"><label>Tipo<select data-e="tipo"><option value="porta"'+(e.tipo=="porta"?" selected":"")+'>Porta</option><option value="janela"'+(e.tipo=="janela"?" selected":"")+'>Janela</option></select></label><label>Largura<input inputmode="decimal" data-e="larg" value="'+fmt(e.larg)+'"></label></div>';
       h+='<div class="row"><label>Altura<input inputmode="decimal" data-e="alt" value="'+fmt(e.alt)+'"></label><label>Peitoril (do piso)<input inputmode="decimal" data-e="peit" value="'+fmt(e.peit)+'"></label></div>';
       h+='<div class="row"><label>Distância do canto <span class="ref"></span><input inputmode="decimal" data-e="dist" value="'+fmt(dispD(e,"v"))+'"></label><button class="btn sec sm" data-act="ref">⇄ Outro canto</button></div>';
-      if(e.tipo=="porta"){var lp=ladoPorta(e).lado;h+='<div class="row"><label>Abertura (olhando de dentro do ambiente)<select data-e="lado"><option value="esq"'+(lp=="esq"?" selected":"")+'>Dobradiça à esquerda</option><option value="dir"'+(lp=="dir"?" selected":"")+'>Dobradiça à direita</option></select></label></div>';}
+      if(e.tipo=="porta"){var lp=ladoPorta(e).lado;h+='<div class="row"><label>Abertura (olhando de dentro do ambiente)<select data-e="lado"><option value="esq"'+(lp=="esq"?" selected":"")+'>Dobradiça à esquerda</option><option value="dir"'+(lp=="dir"?" selected":"")+'>Dobradiça à direita</option></select></label><label>Abre para<select data-e="abre"><option value="dentro"'+(e.abre!="fora"?" selected":"")+'>Dentro do ambiente</option><option value="fora"'+(e.abre=="fora"?" selected":"")+'>Fora do ambiente</option></select></label></div>';}
     }else if(f.k=="o"){
       var T=e.tipo,cu=T=="cuba";
       function cp(lb,k,v){return'<label>'+lb+'<input inputmode="decimal" data-e="'+k+'" value="'+fmt(v)+'"></label>';}
@@ -655,6 +655,7 @@ sh.addEventListener("change",function(e){
     if(f=="tipo"){o.tipo=t.value;if(fe.k=="p")o.alt=TP[o.tipo][1];else if(o.tipo=="janela"&&o.peit==0){o.peit=110;o.alt=100;}else if(o.tipo=="porta"){o.peit=0;o.alt=210;}}
     else if(f=="obs")o.obs=t.value;
     else if(f=="lado")o.lado=t.value;
+    else if(f=="abre")o.abre=t.value=="fora"?"fora":"dentro";
     else if(f=="ctipo")o.ctipo=t.value;
     else if(f=="dist")setDispD(o,kd(fe.k,o),mmIn(t.value));
     else if(f=="larg"){var K=kd(fe.k,o),keep=dispD(o,K);o.larg=mmIn(t.value);setDispD(o,K,keep);}
@@ -804,7 +805,7 @@ function montaPacote(lista){
     var nome=lista.length==1?ambs[0].base+".json":"levantamento-"+limpaNome(keep.cliente||"cliente")+"-todos.json";
     return{txt:JSON.stringify(json),nome:nome,fotos:files};});
 }
-var PEND=null,PK={},VERSAO="v18";
+var PEND=null,PK={},VERSAO="v19";
 function baixar(st,lista){st.textContent="Preparando...";montaPacote(lista).then(function(p){PEND=p;st.innerHTML='<button class="btn" data-act="dl2">📤 Pronto: toque aqui para enviar</button>';},function(){st.textContent="Não deu para preparar o arquivo.";});}
 function planoB(st){st.innerHTML='<div class="msg">Este celular não abriu a lista de envio com o arquivo. Escolha:</div>'+
   '<button class="btn" data-act="txt2" style="width:100%;margin-top:6px">💬 Enviar como mensagem (WhatsApp)</button>'+
@@ -891,7 +892,7 @@ function jsonOut(){
   function dist(e,k){var L=wl(W(e.w)),d=rv[e.w]?(k=="v"?L-e.d-e.larg:L-e.d):e.d;return mm(d);}
   return{versao:2,unidade:"mm",cliente:S.cliente,nome:S.ambiente,peDireito:mm(S.peDireito),espessuraParede:mm(S.espessura),antiHorario:area>=0,
     paredes:par,
-    vaos:S.vaos.filter(function(v){return num[v.w];}).map(function(v){var r={parede:num[v.w],tipo:v.tipo,distancia:dist(v,"v"),largura:mm(v.larg),altura:mm(v.alt),peitoril:mm(v.peit)};if(v.tipo=="porta")r.lado=ladoPorta(v).lado=="esq"?"esquerda":"direita";return r;}),
+    vaos:S.vaos.filter(function(v){return num[v.w];}).map(function(v){var r={parede:num[v.w],tipo:v.tipo,distancia:dist(v,"v"),largura:mm(v.larg),altura:mm(v.alt),peitoril:mm(v.peit)};if(v.tipo=="porta"){r.lado=ladoPorta(v).lado=="esq"?"esquerda":"direita";r.abre=v.abre=="fora"?"fora":"dentro";}return r;}),
     objetos:S.objs.filter(function(o){return num[o.w];}).map(function(o){var cu=o.tipo=="cuba",r={parede:num[o.w],tipo:o.tipo,distancia:cu?dist(o,"p"):dist({w:o.w,d:o.d,larg:o.larg},"v"),largura:mm(o.larg),profundidade:mm(o.prof)};
       if(o.tipo=="viga")r.altura=mm(o.alt);
       if(o.tipo=="pedra"){r.altura=mm(o.alt);r.espessura=mm(o.esp);r.saia=mm(o.saia);r.frontao=mm(o.frontao);}
